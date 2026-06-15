@@ -1,0 +1,250 @@
+{% extends 'admissions/base.html' %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+
+<!-- ═══════════════════════════════════════════
+     HERO SECTION
+═══════════════════════════════════════════ -->
+<section class="hero-section">
+    <div class="hero-bg-pattern"></div>
+    <div class="container position-relative">
+        <div class="row align-items-center min-vh-hero">
+            <div class="col-lg-6">
+                <div class="hero-badge mb-4">
+                    <i class="bi bi-star-fill me-2"></i>
+                    South Africa's Student Matching Platform
+                </div>
+                <h1 class="hero-title">
+                    Find Your <span class="text-gradient">Perfect</span><br>
+                    University Match
+                </h1>
+                <p class="hero-subtitle">
+                    Enter your Grade 12 marks, calculate your APS score instantly,
+                    and discover every university programme you qualify for across South Africa.
+                </p>
+                <div class="d-flex flex-wrap gap-3 mt-4">
+                    <a href="{% url 'calculator' %}" class="btn btn-cta btn-lg px-5">
+                        <i class="bi bi-lightning-charge-fill me-2"></i>
+                        Calculate My APS
+                    </a>
+                    <a href="{% url 'universities' %}" class="btn btn-outline-light btn-lg px-4">
+                        <i class="bi bi-bank me-2"></i>
+                        Browse Universities
+                    </a>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="hero-stats mt-5">
+                    <div class="stat-item">
+                        <span class="stat-number">{{ university_count }}</span>
+                        <span class="stat-label">Universities</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-number">{{ faculty_count }}</span>
+                        <span class="stat-label">Faculties</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-number">{{ course_count }}+</span>
+                        <span class="stat-label">Courses</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hero Illustration Card -->
+            <div class="col-lg-6 d-none d-lg-flex justify-content-center">
+                <div class="hero-card-stack">
+                    <div class="hero-card hero-card-back">
+                        <div class="hc-label">APS Score</div>
+                        <div class="hc-score">38</div>
+                    </div>
+                    <div class="hero-card hero-card-front">
+                        <div class="hc-header">
+                            <i class="bi bi-patch-check-fill text-success me-2"></i>
+                            <span>You Qualify!</span>
+                        </div>
+                        <div class="hc-uni">BSc Computer Science</div>
+                        <div class="hc-detail">University of Cape Town</div>
+                        <div class="hc-aps-bar">
+                            <div class="hc-aps-fill" style="width:75%"></div>
+                        </div>
+                        <div class="hc-footer">APS Required: 36 &nbsp;|&nbsp; Your APS: 38</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     HOW IT WORKS
+═══════════════════════════════════════════ -->
+<section class="section-light py-6">
+    <div class="container">
+        <div class="section-header text-center mb-5">
+            <span class="section-eyebrow">Simple Process</span>
+            <h2 class="section-title">How UniMatch SA Works</h2>
+            <p class="section-subtitle">Three steps to find your university path</p>
+        </div>
+
+        <div class="row g-4 justify-content-center">
+            <!-- Step 1 -->
+            <div class="col-md-4">
+                <div class="step-card">
+                    <div class="step-number">01</div>
+                    <div class="step-icon">
+                        <i class="bi bi-pencil-square"></i>
+                    </div>
+                    <h4 class="step-title">Enter Your Marks</h4>
+                    <p class="step-desc">
+                        Input your Grade 12 subject marks. Our system accepts
+                        all NSC subjects and handles Life Orientation correctly.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="col-md-4">
+                <div class="step-card step-card-featured">
+                    <div class="step-number">02</div>
+                    <div class="step-icon">
+                        <i class="bi bi-calculator-fill"></i>
+                    </div>
+                    <h4 class="step-title">Instant APS Score</h4>
+                    <p class="step-desc">
+                        We automatically convert your percentage marks to APS points
+                        using official South African university conversion tables.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="col-md-4">
+                <div class="step-card">
+                    <div class="step-number">03</div>
+                    <div class="step-icon">
+                        <i class="bi bi-map-fill"></i>
+                    </div>
+                    <h4 class="step-title">Discover Your Options</h4>
+                    <p class="step-desc">
+                        See every course you qualify for, near-matches with upgrade
+                        advice, and universities across all 9 provinces.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-5">
+            <a href="{% url 'calculator' %}" class="btn btn-cta btn-lg px-5">
+                <i class="bi bi-arrow-right-circle me-2"></i> Get Started Now
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     APS SCALE REFERENCE
+═══════════════════════════════════════════ -->
+<section class="section-dark py-6">
+    <div class="container">
+        <div class="section-header text-center mb-5">
+            <span class="section-eyebrow text-accent">APS Reference</span>
+            <h2 class="section-title text-white">Understanding Your APS Score</h2>
+            <p class="section-subtitle text-white-50">
+                The Admission Point Score converts your percentage marks to points.
+                Most universities use 6 best subjects (excluding Life Orientation).
+            </p>
+        </div>
+
+        <div class="aps-table-wrapper">
+            <div class="aps-grid">
+                {% for range_data in aps_ranges %}
+                <div class="aps-row">
+                    <div class="aps-range">{{ range_data.range }}</div>
+                    <div class="aps-bar-wrap">
+                        <div class="aps-bar-fill" style="width: {{ range_data.percent }}%"></div>
+                    </div>
+                    <div class="aps-pts">{{ range_data.points }} pts</div>
+                </div>
+                {% empty %}
+                <!-- Static fallback if no context data -->
+                <div class="row g-3 text-center">
+                    <div class="col-6 col-md-3 col-lg-auto">
+                        <div class="aps-badge aps-8">90–100% = <strong>8 pts</strong></div>
+                    </div>
+                    <div class="col-6 col-md-3 col-lg-auto">
+                        <div class="aps-badge aps-7">80–89% = <strong>7 pts</strong></div>
+                    </div>
+                    <div class="col-6 col-md-3 col-lg-auto">
+                        <div class="aps-badge aps-6">70–79% = <strong>6 pts</strong></div>
+                    </div>
+                    <div class="col-6 col-md-3 col-lg-auto">
+                        <div class="aps-badge aps-5">60–69% = <strong>5 pts</strong></div>
+                    </div>
+                    <div class="col-6 col-md-3 col-lg-auto">
+                        <div class="aps-badge aps-4">50–59% = <strong>4 pts</strong></div>
+                    </div>
+                    <div class="col-6 col-md-3 col-lg-auto">
+                        <div class="aps-badge aps-3">40–49% = <strong>3 pts</strong></div>
+                    </div>
+                    <div class="col-6 col-md-3 col-lg-auto">
+                        <div class="aps-badge aps-2">30–39% = <strong>2 pts</strong></div>
+                    </div>
+                    <div class="col-6 col-md-3 col-lg-auto">
+                        <div class="aps-badge aps-1">0–29% = <strong>1 pt</strong></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- APS Reference Scale — always visible -->
+        <div class="row g-3 text-center mt-4">
+            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
+                <div class="aps-badge aps-8">90–100% = <strong>8 pts</strong></div>
+            </div>
+            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
+                <div class="aps-badge aps-7">80–89% = <strong>7 pts</strong></div>
+            </div>
+            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
+                <div class="aps-badge aps-6">70–79% = <strong>6 pts</strong></div>
+            </div>
+            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
+                <div class="aps-badge aps-5">60–69% = <strong>5 pts</strong></div>
+            </div>
+            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
+                <div class="aps-badge aps-4">50–59% = <strong>4 pts</strong></div>
+            </div>
+            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
+                <div class="aps-badge aps-3">40–49% = <strong>3 pts</strong></div>
+            </div>
+            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
+                <div class="aps-badge aps-2">30–39% = <strong>2 pts</strong></div>
+            </div>
+            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
+                <div class="aps-badge aps-1">0–29% = <strong>1 pt</strong></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     CTA BANNER
+═══════════════════════════════════════════ -->
+<section class="cta-banner py-6">
+    <div class="container text-center">
+        <h2 class="cta-title">Ready to Find Your University Match?</h2>
+        <p class="cta-subtitle">
+            It takes less than 2 minutes. No account needed. Free forever.
+        </p>
+        <a href="{% url 'calculator' %}" class="btn btn-cta btn-xl mt-3">
+            <i class="bi bi-lightning-charge-fill me-2"></i>
+            Calculate My APS Score Now
+        </a>
+    </div>
+</section>
+
+{% endblock %}

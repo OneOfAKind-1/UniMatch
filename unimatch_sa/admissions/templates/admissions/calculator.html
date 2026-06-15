@@ -1,0 +1,296 @@
+{% extends 'admissions/base.html' %}
+
+{% block title %}APS Calculator{% endblock %}
+
+{% block content %}
+
+<!-- ═══════════════════════════════════════════
+     PAGE HEADER
+═══════════════════════════════════════════ -->
+<section class="page-header">
+    <div class="container">
+        <div class="row justify-content-center text-center">
+            <div class="col-lg-7">
+                <div class="page-header-icon">
+                    <i class="bi bi-calculator-fill"></i>
+                </div>
+                <h1 class="page-header-title">APS Calculator</h1>
+                <p class="page-header-subtitle">
+                    Enter your Grade 12 subject marks below. We'll calculate your APS score
+                    and show every university programme you qualify for.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     CALCULATOR FORM
+═══════════════════════════════════════════ -->
+<section class="section-light py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+
+                <!-- Advisor Message -->
+                <div class="advisor-callout mb-4">
+                    <div class="advisor-avatar">
+                        <i class="bi bi-person-badge-fill"></i>
+                    </div>
+                    <div class="advisor-message">
+                        <strong>Your Admission Advisor says:</strong><br>
+                        Enter at least 6 subjects for the most accurate APS calculation.
+                        Life Orientation is usually excluded from university APS totals.
+                    </div>
+                </div>
+
+                <form method="POST" action="{% url 'calculator' %}" id="apsForm" novalidate>
+                    {% csrf_token %}
+
+                    <!-- ── Personal Information ──────────────────── -->
+                    <div class="form-card mb-4">
+                        <div class="form-card-header">
+                            <i class="bi bi-person-fill me-2"></i>
+                            Your Information
+                        </div>
+                        <div class="form-card-body">
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label for="{{ form.full_name.id_for_label }}" class="form-label fw-semibold">
+                                        {{ form.full_name.label }} <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.full_name }}
+                                    {% if form.full_name.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.full_name.errors.0 }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold">
+                                        {{ form.email.label }}
+                                    </label>
+                                    {{ form.email }}
+                                    {% if form.email.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.email.errors.0 }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── Subject Marks ─────────────────────────── -->
+                    <div class="form-card mb-4">
+                        <div class="form-card-header">
+                            <i class="bi bi-journal-text me-2"></i>
+                            Grade 12 Subject Marks
+                            <span class="badge bg-accent ms-2">7 Subjects</span>
+                        </div>
+                        <div class="form-card-body">
+
+                            <!-- Column Headers (desktop) -->
+                            <div class="row d-none d-md-flex mb-2">
+                                <div class="col-md-7">
+                                    <small class="text-muted fw-semibold text-uppercase tracking-wide">Subject</small>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted fw-semibold text-uppercase tracking-wide">Mark %</small>
+                                </div>
+                                <div class="col-md-2">
+                                    <small class="text-muted fw-semibold text-uppercase tracking-wide">APS Pts</small>
+                                </div>
+                            </div>
+                            <hr class="d-none d-md-block mt-0 mb-3">
+
+                            {% for i in "1234567" %}
+                            {% with idx=forloop.counter %}
+                            <div class="subject-row mb-3" id="subjectRow{{ idx }}">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-12 col-md-7">
+                                        <label class="form-label form-label-sm d-md-none fw-semibold">
+                                            Subject {{ idx }}{% if idx == 7 %} <span class="text-muted">(optional)</span>{% endif %}
+                                        </label>
+                                        <!-- Django form field -->
+                                        {% if idx == 1 %}{{ form.subject_1 }}{% endif %}
+                                        {% if idx == 2 %}{{ form.subject_2 }}{% endif %}
+                                        {% if idx == 3 %}{{ form.subject_3 }}{% endif %}
+                                        {% if idx == 4 %}{{ form.subject_4 }}{% endif %}
+                                        {% if idx == 5 %}{{ form.subject_5 }}{% endif %}
+                                        {% if idx == 6 %}{{ form.subject_6 }}{% endif %}
+                                        {% if idx == 7 %}{{ form.subject_7 }}{% endif %}
+                                    </div>
+                                    <div class="col-8 col-md-3">
+                                        <label class="form-label form-label-sm d-md-none text-muted">Mark (%)</label>
+                                        {% if idx == 1 %}{{ form.mark_1 }}{% endif %}
+                                        {% if idx == 2 %}{{ form.mark_2 }}{% endif %}
+                                        {% if idx == 3 %}{{ form.mark_3 }}{% endif %}
+                                        {% if idx == 4 %}{{ form.mark_4 }}{% endif %}
+                                        {% if idx == 5 %}{{ form.mark_5 }}{% endif %}
+                                        {% if idx == 6 %}{{ form.mark_6 }}{% endif %}
+                                        {% if idx == 7 %}{{ form.mark_7 }}{% endif %}
+                                    </div>
+                                    <div class="col-4 col-md-2">
+                                        <label class="form-label form-label-sm d-md-none text-muted">APS Pts</label>
+                                        <div class="aps-preview-badge" id="apsBadge{{ idx }}">—</div>
+                                    </div>
+                                </div>
+                                <!-- Errors -->
+                                {% if idx == 1 %}
+                                    {% if form.subject_1.errors or form.mark_1.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.subject_1.errors.0 }} {{ form.mark_1.errors.0 }}
+                                    </div>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                            {% endwith %}
+                            {% endfor %}
+
+                            <!-- Live APS Total -->
+                            <div class="aps-live-total mt-4">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold">Estimated APS Total</span>
+                                    <div class="aps-total-badge" id="apsTotalBadge">0</div>
+                                </div>
+                                <div class="aps-total-bar mt-2">
+                                    <div class="aps-total-fill" id="apsTotalFill" style="width:0%"></div>
+                                </div>
+                                <small class="text-muted">
+                                    <em>* Life Orientation excluded from total. Final score calculated on submission.</em>
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── Submit Button ──────────────────────────── -->
+                    <div class="text-center">
+                        <button type="submit" class="btn btn-cta btn-xl px-6" id="submitBtn">
+                            <i class="bi bi-search me-2"></i>
+                            Find My University Matches
+                        </button>
+                        <p class="text-muted small mt-3">
+                            <i class="bi bi-shield-check me-1"></i>
+                            Your data is used only to show results and is not shared.
+                        </p>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Sidebar Tips -->
+            <div class="col-lg-3 d-none d-lg-block">
+                <div class="tips-sidebar sticky-top" style="top: 80px;">
+                    <h6 class="tips-title">
+                        <i class="bi bi-lightbulb-fill text-warning me-2"></i>Tips
+                    </h6>
+                    <ul class="tips-list">
+                        <li>Enter your <strong>final exam marks</strong>, not trial marks.</li>
+                        <li>Include <strong>all 7 subjects</strong> for best results.</li>
+                        <li>Mathematics and English are required by most programmes.</li>
+                        <li>Life Orientation is usually <strong>not counted</strong> in APS totals.</li>
+                        <li>APS is calculated from your <strong>6 best subjects</strong>.</li>
+                    </ul>
+
+                    <div class="aps-quick-ref mt-4">
+                        <h6 class="tips-title">APS Quick Reference</h6>
+                        <table class="table table-sm table-borderless aps-ref-table">
+                            <tbody>
+                                <tr><td>90–100%</td><td class="text-end"><span class="badge-pts">8 pts</span></td></tr>
+                                <tr><td>80–89%</td><td class="text-end"><span class="badge-pts">7 pts</span></td></tr>
+                                <tr><td>70–79%</td><td class="text-end"><span class="badge-pts">6 pts</span></td></tr>
+                                <tr><td>60–69%</td><td class="text-end"><span class="badge-pts">5 pts</span></td></tr>
+                                <tr><td>50–59%</td><td class="text-end"><span class="badge-pts">4 pts</span></td></tr>
+                                <tr><td>40–49%</td><td class="text-end"><span class="badge-pts">3 pts</span></td></tr>
+                                <tr><td>30–39%</td><td class="text-end"><span class="badge-pts">2 pts</span></td></tr>
+                                <tr><td>0–29%</td><td class="text-end"><span class="badge-pts">1 pt</span></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/**
+ * Live APS Calculator — JavaScript
+ * Updates APS point badges and total as the user types.
+ */
+
+// APS conversion table mirroring Python utils.py
+function markToAps(mark) {
+    mark = parseInt(mark);
+    if (isNaN(mark)) return null;
+    mark = Math.max(0, Math.min(100, mark));
+    if (mark >= 90) return 8;
+    if (mark >= 80) return 7;
+    if (mark >= 70) return 6;
+    if (mark >= 60) return 5;
+    if (mark >= 50) return 4;
+    if (mark >= 40) return 3;
+    if (mark >= 30) return 2;
+    return 1;
+}
+
+function updateApsDisplay() {
+    let total = 0;
+    const MAX_APS = 56; // 7 subjects × 8 points
+
+    for (let i = 1; i <= 7; i++) {
+        const markInput = document.querySelector(`#id_mark_${i}`);
+        const subjectSelect = document.querySelector(`#id_subject_${i}`);
+        const badge = document.getElementById(`apsBadge${i}`);
+
+        if (!markInput || !badge) continue;
+
+        const mark = markInput.value;
+        const subject = subjectSelect ? subjectSelect.value : '';
+        const pts = markToAps(mark);
+
+        if (pts !== null && mark !== '') {
+            badge.textContent = pts + ' pts';
+            badge.className = 'aps-preview-badge aps-pts-' + pts;
+            // Exclude Life Orientation from total
+            if (!subject.toLowerCase().includes('life orientation')) {
+                total += pts;
+            }
+        } else {
+            badge.textContent = '—';
+            badge.className = 'aps-preview-badge';
+        }
+    }
+
+    // Update total display
+    const totalBadge = document.getElementById('apsTotalBadge');
+    const totalFill = document.getElementById('apsTotalFill');
+
+    if (totalBadge) totalBadge.textContent = total;
+    if (totalFill) {
+        const percent = Math.min(100, (total / 48) * 100);
+        totalFill.style.width = percent + '%';
+
+        // Color the bar based on score level
+        if (total >= 40) totalFill.className = 'aps-total-fill fill-excellent';
+        else if (total >= 30) totalFill.className = 'aps-total-fill fill-good';
+        else if (total >= 20) totalFill.className = 'aps-total-fill fill-average';
+        else totalFill.className = 'aps-total-fill fill-low';
+    }
+}
+
+// Attach listeners to all mark inputs and subject selects
+document.addEventListener('DOMContentLoaded', function() {
+    for (let i = 1; i <= 7; i++) {
+        const markInput = document.querySelector(`#id_mark_${i}`);
+        const subjectSelect = document.querySelector(`#id_subject_${i}`);
+        if (markInput) markInput.addEventListener('input', updateApsDisplay);
+        if (subjectSelect) subjectSelect.addEventListener('change', updateApsDisplay);
+    }
+    updateApsDisplay();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,319 @@
+{% extends 'admissions/base.html' %}
+
+{% block title %}Your Results — APS {{ student_aps }}{% endblock %}
+
+{% block content %}
+
+<!-- ═══════════════════════════════════════════
+     RESULTS HEADER / APS SCORE CARD
+═══════════════════════════════════════════ -->
+<section class="results-hero">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+
+                <div class="results-top-card">
+                    <div class="row align-items-center g-4">
+                        <!-- APS Score Display -->
+                        <div class="col-md-4 text-center">
+                            <div class="aps-score-ring">
+                                <div class="aps-score-inner">
+                                    <div class="aps-score-number">{{ student_aps }}</div>
+                                    <div class="aps-score-label">Your APS Score</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Student Info & Level -->
+                        <div class="col-md-8">
+                            <div class="advisor-callout mb-3">
+                                <div class="advisor-avatar">
+                                    <i class="bi bi-person-badge-fill"></i>
+                                </div>
+                                <div>
+                                    <strong>Advisor's Assessment for {{ profile.full_name }}</strong><br>
+                                    <span class="text-muted">{{ aps_level }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Quick Stats -->
+                            <div class="results-quick-stats">
+                                <div class="rqs-item rqs-success">
+                                    <div class="rqs-number">{{ qualified_count }}</div>
+                                    <div class="rqs-label">Courses You Qualify For</div>
+                                </div>
+                                <div class="rqs-item rqs-warning">
+                                    <div class="rqs-number">{{ nearly_count }}</div>
+                                    <div class="rqs-label">Nearly There</div>
+                                </div>
+                                <div class="rqs-item rqs-info">
+                                    <div class="rqs-number">{{ qualified_universities.count }}</div>
+                                    <div class="rqs-label">Universities</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     MAIN RESULTS CONTENT
+═══════════════════════════════════════════ -->
+<section class="section-light py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+
+                <!-- Tab Navigation -->
+                <ul class="nav nav-pills results-tabs mb-4" id="resultsTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="subjects-tab" data-bs-toggle="pill"
+                                data-bs-target="#subjects" type="button" role="tab">
+                            <i class="bi bi-journal-check me-1"></i>
+                            Your Marks
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="courses-tab" data-bs-toggle="pill"
+                                data-bs-target="#qualifiedCourses" type="button" role="tab">
+                            <i class="bi bi-patch-check me-1"></i>
+                            Qualified Courses
+                            <span class="badge bg-success ms-1">{{ qualified_count }}</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="nearly-tab" data-bs-toggle="pill"
+                                data-bs-target="#nearlyCourses" type="button" role="tab">
+                            <i class="bi bi-arrow-up-circle me-1"></i>
+                            Nearly There
+                            <span class="badge bg-warning text-dark ms-1">{{ nearly_count }}</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="unis-tab" data-bs-toggle="pill"
+                                data-bs-target="#universities" type="button" role="tab">
+                            <i class="bi bi-bank me-1"></i>
+                            Universities
+                            <span class="badge bg-info text-dark ms-1">{{ qualified_universities.count }}</span>
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- Tab Content -->
+                <div class="tab-content" id="resultsTabContent">
+
+                    <!-- ─ YOUR MARKS TAB ────────────────────────── -->
+                    <div class="tab-pane fade show active" id="subjects" role="tabpanel">
+                        <div class="result-card">
+                            <h4 class="result-card-title">
+                                <i class="bi bi-journal-text me-2 text-primary"></i>
+                                Grade 12 Subject Breakdown
+                            </h4>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead class="table-header">
+                                        <tr>
+                                            <th>Subject</th>
+                                            <th class="text-center">Mark %</th>
+                                            <th class="text-center">APS Points</th>
+                                            <th>Performance</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for sr in subject_results %}
+                                        <tr>
+                                            <td class="fw-semibold">{{ sr.subject_name }}</td>
+                                            <td class="text-center">
+                                                <span class="mark-badge">{{ sr.mark }}%</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="pts-badge pts-{{ sr.aps_points }}">
+                                                    {{ sr.aps_points }} pts
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="mark-bar">
+                                                    <div class="mark-bar-fill mark-fill-{{ sr.aps_points }}"
+                                                         style="width: {{ sr.mark }}%"></div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-4">
+                                                No subject results found.
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="table-dark">
+                                            <td colspan="2"><strong>Total APS Score</strong></td>
+                                            <td class="text-center">
+                                                <strong class="fs-5 text-accent">{{ student_aps }}</strong>
+                                            </td>
+                                            <td><small class="text-muted">Life Orientation excluded</small></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ─ QUALIFIED COURSES TAB ─────────────────── -->
+                    <div class="tab-pane fade" id="qualifiedCourses" role="tabpanel">
+                        {% if qualified_courses %}
+                        <div class="row g-3">
+                            {% for item in qualified_courses %}
+                            <div class="col-md-6">
+                                <div class="course-card course-qualified">
+                                    <div class="course-card-header">
+                                        <span class="qual-badge qual-yes">
+                                            <i class="bi bi-patch-check-fill me-1"></i> Qualifies
+                                        </span>
+                                        <span class="course-duration">{{ item.course.duration_years }} yrs</span>
+                                    </div>
+                                    <h5 class="course-name">{{ item.course.course_name }}</h5>
+                                    <p class="course-faculty">
+                                        <i class="bi bi-building me-1"></i>
+                                        {{ item.course.faculty.university.name }}
+                                    </p>
+                                    <p class="course-faculty-name text-muted small">
+                                        {{ item.course.faculty.name }}
+                                    </p>
+                                    {% if item.course.description %}
+                                    <p class="course-desc small text-muted">{{ item.course.description }}</p>
+                                    {% endif %}
+                                    <div class="course-aps-row">
+                                        <span>Required APS: <strong>{{ item.course.minimum_aps }}</strong></span>
+                                        <span>Your APS: <strong class="text-success">{{ student_aps }}</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <i class="bi bi-search empty-icon"></i>
+                            <h5>No direct matches yet</h5>
+                            <p class="text-muted">
+                                Your APS score of <strong>{{ student_aps }}</strong> doesn't meet minimum requirements
+                                for our current course database. Check the "Nearly There" tab for upgrade advice.
+                            </p>
+                            <a href="{% url 'calculator' %}" class="btn btn-outline-primary">
+                                <i class="bi bi-arrow-left me-1"></i> Recalculate
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- ─ NEARLY QUALIFIES TAB ───────────────────── -->
+                    <div class="tab-pane fade" id="nearlyCourses" role="tabpanel">
+                        {% if nearly_courses %}
+                        <div class="advisor-callout mb-4">
+                            <div class="advisor-avatar">
+                                <i class="bi bi-person-badge-fill"></i>
+                            </div>
+                            <div>
+                                <strong>Advisor's Tip:</strong>
+                                These courses are within reach. Improving your marks by just a few points
+                                can open these doors. Consider supplementary exams or gap year study.
+                            </div>
+                        </div>
+                        <div class="row g-3">
+                            {% for item in nearly_courses %}
+                            <div class="col-md-6">
+                                <div class="course-card course-nearly">
+                                    <div class="course-card-header">
+                                        <span class="qual-badge qual-nearly">
+                                            <i class="bi bi-arrow-up-circle me-1"></i> Nearly There
+                                        </span>
+                                        <span class="gap-badge">
+                                            +{{ item.aps_gap }} APS needed
+                                        </span>
+                                    </div>
+                                    <h5 class="course-name">{{ item.course.course_name }}</h5>
+                                    <p class="course-faculty">
+                                        <i class="bi bi-building me-1"></i>
+                                        {{ item.course.faculty.university.name }}
+                                    </p>
+                                    <div class="course-aps-row">
+                                        <span>Required: <strong>{{ item.course.minimum_aps }}</strong></span>
+                                        <span>Your APS: <strong class="text-warning">{{ student_aps }}</strong></span>
+                                    </div>
+                                    {% if item.subject_gaps %}
+                                    <div class="subject-gaps mt-2">
+                                        <small class="text-muted fw-semibold">Subjects to improve:</small>
+                                        {% for subject, gap in item.subject_gaps.items %}
+                                        <span class="gap-pill">{{ subject }}: +{{ gap }} pts needed</span>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <i class="bi bi-trophy-fill empty-icon text-warning"></i>
+                            <h5>Excellent Score!</h5>
+                            <p class="text-muted">
+                                Your APS score qualifies you for most programmes in our database.
+                            </p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- ─ UNIVERSITIES TAB ───────────────────────── -->
+                    <div class="tab-pane fade" id="universities" role="tabpanel">
+                        {% if qualified_universities %}
+                        <div class="row g-3">
+                            {% for uni in qualified_universities %}
+                            <div class="col-md-6 col-lg-4">
+                                <div class="uni-card">
+                                    <div class="uni-card-icon">
+                                        <i class="bi bi-bank-fill"></i>
+                                    </div>
+                                    <h6 class="uni-card-name">{{ uni.name }}</h6>
+                                    <p class="uni-card-province">
+                                        <i class="bi bi-geo-alt me-1"></i>
+                                        {{ uni.get_province_display }}
+                                    </p>
+                                    <a href="{% url 'university_detail' uni.pk %}"
+                                       class="btn btn-outline-primary btn-sm mt-2 w-100">
+                                        View Courses
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <i class="bi bi-building empty-icon"></i>
+                            <p class="text-muted">No qualifying universities found for your current APS.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                </div><!-- end tab-content -->
+
+                <!-- Actions -->
+                <div class="results-actions mt-5 text-center">
+                    <a href="{% url 'calculator' %}" class="btn btn-outline-primary btn-lg me-3">
+                        <i class="bi bi-arrow-left me-2"></i>Recalculate
+                    </a>
+                    <a href="{% url 'universities' %}" class="btn btn-cta btn-lg">
+                        <i class="bi bi-bank me-2"></i>Browse All Universities
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

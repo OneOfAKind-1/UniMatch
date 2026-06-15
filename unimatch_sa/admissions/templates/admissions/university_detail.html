@@ -1,0 +1,133 @@
+{% extends 'admissions/base.html' %}
+
+{% block title %}{{ university.name }}{% endblock %}
+
+{% block content %}
+
+<!-- ═══════════════════════════════════════════
+     UNIVERSITY HEADER
+═══════════════════════════════════════════ -->
+<section class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <nav aria-label="breadcrumb" class="mb-3">
+                    <ol class="breadcrumb breadcrumb-dark">
+                        <li class="breadcrumb-item">
+                            <a href="{% url 'universities' %}">Universities</a>
+                        </li>
+                        <li class="breadcrumb-item active">{{ university.abbreviation|default:university.name }}</li>
+                    </ol>
+                </nav>
+                <div class="page-header-icon page-header-icon-sm">
+                    <i class="bi bi-bank-fill"></i>
+                </div>
+                <h1 class="page-header-title">{{ university.name }}</h1>
+                <p class="page-header-subtitle">
+                    <i class="bi bi-geo-alt me-1"></i> {{ university.get_province_display }}
+                    {% if university.website %}
+                    <a href="{{ university.website }}" target="_blank" rel="noopener"
+                       class="ms-3 text-white-50 small">
+                        <i class="bi bi-globe me-1"></i> Official Website
+                    </a>
+                    {% endif %}
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <a href="{% url 'calculator' %}" class="btn btn-cta btn-lg">
+                    <i class="bi bi-calculator me-2"></i> Check If I Qualify
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     UNIVERSITY DESCRIPTION
+═══════════════════════════════════════════ -->
+{% if university.description %}
+<div class="container py-4">
+    <div class="alert alert-info d-flex align-items-start gap-3">
+        <i class="bi bi-info-circle-fill text-info fs-4 flex-shrink-0 mt-1"></i>
+        <p class="mb-0">{{ university.description }}</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════
+     FACULTIES AND COURSES
+═══════════════════════════════════════════ -->
+<section class="section-light py-5">
+    <div class="container">
+
+        {% if faculties %}
+        {% for faculty in faculties %}
+        <div class="faculty-section mb-5">
+            <div class="faculty-section-header">
+                <h3 class="faculty-title">
+                    <i class="bi bi-diagram-3-fill me-2 text-accent"></i>
+                    {{ faculty.name }}
+                </h3>
+                <span class="course-count-badge">
+                    {{ faculty.courses.count }} Course{% if faculty.courses.count != 1 %}s{% endif %}
+                </span>
+            </div>
+            {% if faculty.description %}
+            <p class="text-muted mb-3">{{ faculty.description }}</p>
+            {% endif %}
+
+            <div class="row g-3">
+                {% for course in faculty.courses.all %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="course-card h-100">
+                        <div class="course-card-header">
+                            <span class="aps-req-badge">
+                                <i class="bi bi-star-fill me-1"></i>
+                                APS {{ course.minimum_aps }}+
+                            </span>
+                            <span class="course-duration">{{ course.duration_years }} yr{% if course.duration_years != 1 %}s{% endif %}</span>
+                        </div>
+                        <h5 class="course-name">{{ course.course_name }}</h5>
+                        {% if course.description %}
+                        <p class="course-desc small text-muted">{{ course.description }}</p>
+                        {% endif %}
+
+                        {% if course.required_subjects %}
+                        <div class="req-subjects mt-2">
+                            <small class="text-muted fw-semibold d-block mb-1">Required Subjects:</small>
+                            {% with reqs=course.get_required_subjects_dict %}
+                            {% for subj, pts in reqs.items %}
+                            <span class="req-subject-pill">{{ subj }}: {{ pts }}+ pts</span>
+                            {% endfor %}
+                            {% endwith %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <p class="text-muted small">No courses listed for this faculty yet.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-diagram-3 empty-icon"></i>
+            <h5>No Faculties Added Yet</h5>
+            <p class="text-muted">Course information for this university is coming soon.</p>
+        </div>
+        {% endif %}
+
+        <!-- Back button -->
+        <div class="mt-4">
+            <a href="{% url 'universities' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i> Back to All Universities
+            </a>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

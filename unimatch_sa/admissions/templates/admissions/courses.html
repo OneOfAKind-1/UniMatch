@@ -1,0 +1,151 @@
+{% extends 'admissions/base.html' %}
+
+{% block title %}Browse Courses{% endblock %}
+
+{% block content %}
+
+<!-- ═══════════════════════════════════════════
+     PAGE HEADER
+═══════════════════════════════════════════ -->
+<section class="page-header">
+    <div class="container">
+        <div class="row justify-content-center text-center">
+            <div class="col-lg-7">
+                <div class="page-header-icon">
+                    <i class="bi bi-journal-bookmark-fill"></i>
+                </div>
+                <h1 class="page-header-title">Browse Courses</h1>
+                <p class="page-header-subtitle">
+                    Search and filter all available courses. Use the APS filter
+                    to see only courses within your score range.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     FILTER & SEARCH BAR
+═══════════════════════════════════════════ -->
+<section class="filter-bar py-3">
+    <div class="container">
+        <form method="GET" action="{% url 'courses' %}" class="d-flex flex-wrap gap-3 align-items-center">
+            <!-- Search by name -->
+            <div class="input-group input-group-sm" style="width: 280px;">
+                <span class="input-group-text bg-white">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text" name="q" class="form-control"
+                       placeholder="Search course name..."
+                       value="{{ search_query }}">
+            </div>
+
+            <!-- APS filter -->
+            <div class="d-flex align-items-center gap-2">
+                <label class="fw-semibold text-muted">My APS:</label>
+                <input type="number" name="aps" class="form-control form-control-sm"
+                       style="width: 80px;"
+                       placeholder="e.g. 30"
+                       value="{{ aps_filter }}"
+                       min="0" max="56">
+            </div>
+
+            <button type="submit" class="btn btn-cta btn-sm px-4">
+                <i class="bi bi-funnel me-1"></i> Apply Filters
+            </button>
+
+            {% if aps_filter or search_query %}
+            <a href="{% url 'courses' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-circle me-1"></i> Clear
+            </a>
+            {% endif %}
+        </form>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     COURSES GRID
+═══════════════════════════════════════════ -->
+<section class="section-light py-5">
+    <div class="container">
+
+        {% if aps_filter or search_query %}
+        <div class="results-summary mb-4">
+            <i class="bi bi-funnel-fill me-2 text-accent"></i>
+            Found <strong>{{ courses.count }}</strong> course{% if courses.count != 1 %}s{% endif %}
+            {% if aps_filter %}with APS ≤ {{ aps_filter }}{% endif %}
+            {% if search_query %}matching "<strong>{{ search_query }}</strong>"{% endif %}
+        </div>
+        {% endif %}
+
+        {% if courses %}
+        <div class="row g-4">
+            {% for course in courses %}
+            <div class="col-md-6 col-lg-4">
+                <div class="course-card h-100">
+                    <div class="course-card-header">
+                        <span class="aps-req-badge">
+                            <i class="bi bi-star-fill me-1"></i>
+                            APS {{ course.minimum_aps }}+
+                        </span>
+                        <span class="course-duration">
+                            {{ course.duration_years }} yr{% if course.duration_years != 1 %}s{% endif %}
+                        </span>
+                    </div>
+                    <h5 class="course-name">{{ course.course_name }}</h5>
+                    <p class="course-faculty small text-muted">
+                        <i class="bi bi-building me-1"></i>
+                        {{ course.faculty.university.name }}
+                    </p>
+                    <p class="course-faculty-name text-muted small fst-italic">
+                        {{ course.faculty.name }}
+                    </p>
+                    {% if course.description %}
+                    <p class="course-desc small text-muted">{{ course.description }}</p>
+                    {% endif %}
+
+                    {% if course.required_subjects %}
+                    <div class="req-subjects mt-auto pt-2">
+                        <small class="text-muted fw-semibold d-block mb-1">Subject Requirements:</small>
+                        {% with reqs=course.get_required_subjects_dict %}
+                        {% for subj, pts in reqs.items %}
+                        <span class="req-subject-pill">{{ subj }}: {{ pts }}+ pts</span>
+                        {% endfor %}
+                        {% endwith %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-journal-x empty-icon"></i>
+            <h5>No Courses Found</h5>
+            <p class="text-muted">
+                {% if aps_filter or search_query %}
+                    Try adjusting your filters or clearing the search.
+                {% else %}
+                    No courses have been added to the database yet.
+                {% endif %}
+            </p>
+            {% if aps_filter or search_query %}
+            <a href="{% url 'courses' %}" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-1"></i> Show All Courses
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- CTA -->
+        <div class="text-center mt-5">
+            <p class="text-muted">Know your Grade 12 marks? Find your matches instantly.</p>
+            <a href="{% url 'calculator' %}" class="btn btn-cta btn-lg px-5">
+                <i class="bi bi-lightning-charge-fill me-2"></i> Calculate My APS
+            </a>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

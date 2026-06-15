@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="UniMatch SA — Find your perfect university match based on your APS score">
+    <title>{% block title %}UniMatch SA{% endblock %} | Find Your University</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
+          crossorigin="anonymous">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- ═══════════════════════════════════════════
+         NAVIGATION BAR
+    ═══════════════════════════════════════════ -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top" id="mainNav">
+        <div class="container">
+            <!-- Brand Logo -->
+            <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'home' %}">
+                <div class="brand-icon">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </div>
+                <span class="brand-text">UniMatch <span class="brand-sa">SA</span></span>
+            </a>
+
+            <!-- Mobile Toggle -->
+            <button class="navbar-toggler border-0" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#navbarMain"
+                    aria-controls="navbarMain" aria-expanded="false"
+                    aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Nav Links -->
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}"
+                           href="{% url 'home' %}">
+                            <i class="bi bi-house me-1"></i> Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'calculator' %}active{% endif %}"
+                           href="{% url 'calculator' %}">
+                            <i class="bi bi-calculator me-1"></i> APS Calculator
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'universities' %}active{% endif %}"
+                           href="{% url 'universities' %}">
+                            <i class="bi bi-bank me-1"></i> Universities
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'courses' %}active{% endif %}"
+                           href="{% url 'courses' %}">
+                            <i class="bi bi-journal-bookmark me-1"></i> Courses
+                        </a>
+                    </li>
+                    <li class="nav-item ms-lg-2">
+                        <a class="btn btn-cta btn-sm px-4" href="{% url 'calculator' %}">
+                            <i class="bi bi-lightning-charge-fill me-1"></i> Calculate My APS
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ═══════════════════════════════════════════
+         FLASH MESSAGES
+    ═══════════════════════════════════════════ -->
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-info-circle me-2"></i>{{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ═══════════════════════════════════════════
+         PAGE CONTENT
+    ═══════════════════════════════════════════ -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- ═══════════════════════════════════════════
+         FOOTER
+    ═══════════════════════════════════════════ -->
+    <footer class="site-footer mt-auto">
+        <div class="container">
+            <div class="row gy-4">
+                <div class="col-lg-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <div class="brand-icon brand-icon-sm">
+                            <i class="bi bi-mortarboard-fill"></i>
+                        </div>
+                        <span class="fw-bold text-white fs-5">UniMatch SA</span>
+                    </div>
+                    <p class="text-white-50 small">
+                        Helping South African students find their university match through
+                        accurate APS calculations and course matching.
+                    </p>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <h6 class="footer-heading">Explore</h6>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="{% url 'home' %}">Home</a></li>
+                        <li><a href="{% url 'calculator' %}">APS Calculator</a></li>
+                        <li><a href="{% url 'universities' %}">Universities</a></li>
+                        <li><a href="{% url 'courses' %}">Courses</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <h6 class="footer-heading">APS Scale</h6>
+                    <ul class="list-unstyled footer-links small">
+                        <li>90–100% → 8 pts</li>
+                        <li>80–89% → 7 pts</li>
+                        <li>70–79% → 6 pts</li>
+                        <li>60–69% → 5 pts</li>
+                        <li>50–59% → 4 pts</li>
+                        <li>40–49% → 3 pts</li>
+                    </ul>
+                </div>
+                <div class="col-lg-3">
+                    <h6 class="footer-heading">Quick Start</h6>
+                    <p class="text-white-50 small">Ready to find your match?</p>
+                    <a href="{% url 'calculator' %}" class="btn btn-cta btn-sm">
+                        <i class="bi bi-lightning-charge-fill me-1"></i> Calculate APS
+                    </a>
+                </div>
+            </div>
+            <hr class="border-white-10 my-4">
+            <div class="text-center text-white-50 small">
+                <p class="mb-0">
+                    © 2024 UniMatch SA — Built for South African Grade 12 students.
+                    <span class="mx-2">•</span>
+                    APS calculations based on NSC guidelines.
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
+            crossorigin="anonymous"></script>
+
+    <!-- Custom JS -->
+    <script src="{% static 'js/main.js' %}"></script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
