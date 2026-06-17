@@ -1,133 +1,548 @@
 {% extends 'admissions/base.html' %}
-
 {% block title %}{{ university.name }}{% endblock %}
-
 {% block content %}
 
-<!-- ═══════════════════════════════════════════
-     UNIVERSITY HEADER
-═══════════════════════════════════════════ -->
-<section class="page-header">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-8">
-                <nav aria-label="breadcrumb" class="mb-3">
-                    <ol class="breadcrumb breadcrumb-dark">
-                        <li class="breadcrumb-item">
-                            <a href="{% url 'universities' %}">Universities</a>
-                        </li>
-                        <li class="breadcrumb-item active">{{ university.abbreviation|default:university.name }}</li>
-                    </ol>
-                </nav>
-                <div class="page-header-icon page-header-icon-sm">
-                    <i class="bi bi-bank-fill"></i>
-                </div>
-                <h1 class="page-header-title">{{ university.name }}</h1>
-                <p class="page-header-subtitle">
-                    <i class="bi bi-geo-alt me-1"></i> {{ university.get_province_display }}
-                    {% if university.website %}
-                    <a href="{{ university.website }}" target="_blank" rel="noopener"
-                       class="ms-3 text-white-50 small">
-                        <i class="bi bi-globe me-1"></i> Official Website
-                    </a>
-                    {% endif %}
-                </p>
-            </div>
-            <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                <a href="{% url 'calculator' %}" class="btn btn-cta btn-lg">
-                    <i class="bi bi-calculator me-2"></i> Check If I Qualify
-                </a>
-            </div>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600&family=DM+Mono:wght@400;500&display=swap');
+
+:root{
+  --ink:#06101F; --navy:#0B1628; --navy-soft:#1E2D4A;
+  --gold:#F5A623; --gold-light:#FFBA45; --gold-pale:#FEF9C3;
+  --parchment:#F5F2EB; --mist:#8EA0B8; --fog:#C8D6E8;
+  --white:#FFFFFF; --green:#22C55E;
+  --r-md:12px; --r-lg:18px; --r-xl:24px;
+  --ff-display:'Playfair Display',Georgia,serif;
+  --ff-body:'DM Sans',system-ui,sans-serif;
+  --ff-mono:'DM Mono','Courier New',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;}
+body{font-family:var(--ff-body);margin:0;}
+
+/* ═══ HEADER ════════════════════════════════════ */
+.uni-header{
+  background:var(--navy);padding:44px 0 0;
+  position:relative;overflow:hidden;
+}
+.uni-header::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(245,166,35,.038) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(245,166,35,.038) 1px,transparent 1px);
+  background-size:60px 60px;
+}
+.uni-header-inner{position:relative;z-index:2;}
+
+/* Breadcrumb */
+.bc{display:flex;align-items:center;gap:6px;margin-bottom:22px;flex-wrap:wrap;}
+.bc a{font-size:.72rem;color:var(--mist);text-decoration:none;transition:color .15s;}
+.bc a:hover{color:var(--gold);}
+.bc-sep{font-size:.72rem;color:rgba(255,255,255,.2);}
+.bc-cur{font-size:.72rem;color:rgba(255,255,255,.45);}
+
+/* Hero row */
+.uni-hero-row{
+  display:flex;align-items:flex-start;gap:24px;
+  padding-bottom:32px;
+}
+.uni-hero-left{flex:1;min-width:0;}
+.uni-hero-right{flex-shrink:0;}
+
+/* Logo — large in header */
+.uni-logo-lg{
+  width:72px;height:72px;border-radius:16px;
+  background:var(--white);border:2px solid rgba(255,255,255,.95);
+  box-shadow:0 6px 24px rgba(0,0,0,.28);
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;flex-shrink:0;margin-bottom:18px;
+}
+.uni-logo-lg img{width:50px;height:50px;object-fit:contain;display:block;}
+.uni-logo-lg .logo-initials{
+  font-family:var(--ff-display);font-size:1.1rem;font-weight:900;
+  color:var(--navy);line-height:1;display:none;text-align:center;
+}
+.uni-logo-lg.logo-fallback img{display:none;}
+.uni-logo-lg.logo-fallback .logo-initials{display:block;}
+
+.uni-title{
+  font-family:var(--ff-display);
+  font-size:clamp(1.8rem,4vw,2.8rem);
+  font-weight:900;color:var(--white);
+  margin:0 0 12px;letter-spacing:-.03em;line-height:1.08;
+}
+.uni-meta-strip{
+  display:flex;align-items:center;gap:16px;
+  flex-wrap:wrap;margin-bottom:0;
+}
+.uni-meta-tag{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:.78rem;color:var(--mist);
+}
+.uni-meta-tag a{color:var(--mist);text-decoration:none;transition:color .15s;}
+.uni-meta-tag a:hover{color:var(--gold);}
+.uni-type-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:.65rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  padding:3px 10px;border-radius:50px;
+}
+.tb-trad{background:rgba(99,102,241,.2);color:#A5B4FC;}
+.tb-tech{background:rgba(16,185,129,.2);color:#6EE7B7;}
+.tb-comp{background:rgba(245,166,35,.2);color:#FDE68A;}
+.tb-dist{background:rgba(14,165,233,.2);color:#7DD3FC;}
+
+.btn-gold{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--gold);color:var(--navy);font-weight:700;
+  font-size:.88rem;padding:12px 24px;border-radius:50px;
+  border:none;text-decoration:none;white-space:nowrap;
+  transition:background .2s,transform .15s;font-family:var(--ff-body);
+}
+.btn-gold:hover{background:var(--gold-light);color:var(--navy);transform:translateY(-1px);}
+
+/* Quick stats bar inside header bottom */
+.uni-stats-bar{
+  border-top:1px solid rgba(255,255,255,.07);
+  display:flex;gap:0;
+}
+.uni-stat{
+  padding:14px 20px;border-right:1px solid rgba(255,255,255,.07);
+  flex-shrink:0;
+}
+.uni-stat:last-child{border-right:none;}
+.uni-stat-num{
+  font-family:var(--ff-mono);font-size:1.2rem;font-weight:500;
+  color:var(--white);display:block;line-height:1;
+}
+.uni-stat-label{
+  font-size:.6rem;color:var(--mist);
+  text-transform:uppercase;letter-spacing:.08em;
+  margin-top:3px;display:block;
+}
+
+/* ═══ DESCRIPTION BANNER ════════════════════════ */
+.desc-banner{
+  background:rgba(245,166,35,.07);
+  border-bottom:1px solid rgba(245,166,35,.15);
+  padding:16px 0;
+}
+.desc-inner{display:flex;align-items:flex-start;gap:12px;}
+.desc-icon{color:var(--gold);font-size:18px;flex-shrink:0;margin-top:2px;}
+.desc-text{font-size:.88rem;color:#374151;line-height:1.7;margin:0;}
+
+/* ═══ BODY ═══════════════════════════════════════ */
+.uni-body{background:var(--parchment);padding:44px 0 80px;}
+
+/* Sticky faculty nav */
+.faculty-nav{
+  background:var(--white);border:1px solid rgba(11,22,40,.08);
+  border-radius:var(--r-lg);padding:14px 18px;
+  margin-bottom:32px;
+  display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+}
+.faculty-nav-label{
+  font-size:.65rem;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:#94A3B8;margin-right:4px;
+  white-space:nowrap;
+}
+.fac-nav-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  background:#F8FAFC;border:1px solid #E2E8F0;
+  color:#475569;font-size:.72rem;font-weight:600;
+  padding:5px 11px;border-radius:50px;
+  text-decoration:none;transition:all .18s;white-space:nowrap;
+}
+.fac-nav-pill:hover{background:var(--navy);border-color:var(--navy);color:var(--white);}
+.fac-nav-pill .pill-count{
+  font-family:var(--ff-mono);font-size:.6rem;
+  background:rgba(11,22,40,.08);padding:1px 5px;border-radius:50px;
+}
+
+/* ═══ FACULTY BLOCK ══════════════════════════════ */
+.faculty-block{margin-bottom:52px;scroll-margin-top:80px;}
+
+.faculty-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;margin-bottom:20px;
+  padding:16px 20px;
+  background:var(--navy);border-radius:var(--r-lg);
+  flex-wrap:wrap;
+}
+.faculty-hdr-left{display:flex;align-items:center;gap:12px;}
+.faculty-icon{
+  width:38px;height:38px;border-radius:10px;
+  background:rgba(245,166,35,.15);border:1px solid rgba(245,166,35,.25);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--gold);font-size:16px;flex-shrink:0;
+}
+.faculty-name{
+  font-family:var(--ff-display);font-size:1.1rem;font-weight:700;
+  color:var(--white);margin:0;letter-spacing:-.01em;
+}
+.faculty-sub{font-size:.75rem;color:var(--mist);margin:2px 0 0;}
+.course-count-badge{
+  background:rgba(245,166,35,.15);color:var(--gold);
+  font-family:var(--ff-mono);font-size:.66rem;font-weight:500;
+  padding:4px 10px;border-radius:50px;white-space:nowrap;
+}
+
+.faculty-desc{
+  font-size:.85rem;color:#637189;
+  line-height:1.65;margin:0 0 18px;
+}
+
+/* ═══ COURSE CARD ════════════════════════════════ */
+.course-card{
+  background:var(--white);
+  border:1px solid rgba(11,22,40,.08);
+  border-radius:var(--r-lg);padding:18px;height:100%;
+  display:flex;flex-direction:column;
+  transition:box-shadow .22s,transform .22s;
+  position:relative;overflow:hidden;
+}
+.course-card:hover{
+  box-shadow:0 12px 36px rgba(11,22,40,.1);
+  transform:translateY(-3px);
+}
+/* Left accent strip */
+.course-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;
+  width:3px;background:var(--gold);border-radius:3px 0 0 3px;
+}
+
+.course-top{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:10px;
+}
+.aps-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  background:var(--navy);color:var(--gold);
+  font-family:var(--ff-mono);
+  font-size:.68rem;font-weight:500;padding:4px 9px;border-radius:50px;
+}
+.dur-badge{
+  font-family:var(--ff-mono);
+  font-size:.65rem;color:#94A3B8;
+}
+.course-name{
+  font-size:.92rem;font-weight:700;color:var(--navy);
+  margin:0 0 4px;line-height:1.3;
+}
+.course-desc{
+  font-size:.78rem;color:#637189;
+  line-height:1.6;margin:0 0 12px;flex:1;
+}
+.req-label{
+  font-size:.6rem;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:#94A3B8;margin-bottom:5px;
+}
+.req-pills{display:flex;flex-wrap:wrap;gap:4px;}
+.req-pill{
+  background:#FEF9C3;border:1px solid #FDE68A;color:#92400E;
+  font-size:.62rem;font-weight:600;padding:2px 7px;border-radius:50px;
+}
+
+/* ═══ EMPTY STATES ═══════════════════════════════ */
+.empty-state{
+  text-align:center;padding:56px 24px;
+  background:var(--white);border-radius:var(--r-xl);
+  border:1px solid rgba(11,22,40,.06);
+}
+.empty-icon{font-size:3rem;color:#CBD5E1;display:block;margin-bottom:14px;}
+
+/* ═══ BACK BUTTON ════════════════════════════════ */
+.btn-back{
+  display:inline-flex;align-items:center;gap:8px;
+  background:transparent;border:1.5px solid #E2E8F0;
+  color:#475569;font-size:.82rem;font-weight:600;
+  padding:10px 20px;border-radius:50px;
+  text-decoration:none;transition:border-color .18s,color .18s;
+  font-family:var(--ff-body);
+}
+.btn-back:hover{border-color:#94A3B8;color:var(--navy);}
+
+/* ═══ CTA FOOTER ══════════════════════════════════ */
+.detail-cta{
+  background:var(--gold);border-radius:var(--r-xl);
+  padding:28px 32px;margin-top:40px;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+}
+.detail-cta-text h4{
+  font-family:var(--ff-display);font-size:1.2rem;font-weight:700;
+  color:var(--navy);margin:0 0 4px;
+}
+.detail-cta-text p{font-size:.82rem;color:rgba(11,22,40,.55);margin:0;}
+.btn-dark{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--navy);color:var(--gold);font-weight:700;
+  font-size:.88rem;padding:12px 24px;border-radius:50px;
+  text-decoration:none;white-space:nowrap;
+  font-family:var(--ff-body);
+}
+.btn-dark:hover{background:var(--ink);color:var(--gold);}
+
+@media(max-width:767px){
+  .uni-hero-row{flex-direction:column;}
+  .uni-hero-right{width:100%;}
+  .btn-gold{width:100%;justify-content:center;}
+  .uni-stats-bar{flex-wrap:wrap;}
+  .detail-cta{flex-direction:column;}
+}
+</style>
+
+<!-- UNIVERSITY HEADER -->
+<section class="uni-header">
+  <div class="container uni-header-inner">
+
+    <!-- Breadcrumb -->
+    <nav class="bc" aria-label="breadcrumb">
+      <a href="{% url 'universities' %}">Universities</a>
+      <span class="bc-sep">/</span>
+      <span class="bc-cur">{{ university.abbreviation|default:university.name }}</span>
+    </nav>
+
+    <!-- Hero row -->
+    <div class="uni-hero-row">
+      <div class="uni-hero-left">
+        <!-- Logo -->
+        <div class="uni-logo-lg"
+             data-abbr="{{ university.abbreviation|default:'' }}"
+             data-website="{{ university.website|default:'' }}"
+             id="uniHeaderLogo">
+          <img src="" alt="{{ university.abbreviation|default:university.name }} logo" loading="lazy">
+          <span class="logo-initials">{{ university.abbreviation|default:university.name|slice:":3" }}</span>
         </div>
-    </div>
-</section>
 
-<!-- ═══════════════════════════════════════════
-     UNIVERSITY DESCRIPTION
-═══════════════════════════════════════════ -->
-{% if university.description %}
-<div class="container py-4">
-    <div class="alert alert-info d-flex align-items-start gap-3">
-        <i class="bi bi-info-circle-fill text-info fs-4 flex-shrink-0 mt-1"></i>
-        <p class="mb-0">{{ university.description }}</p>
-    </div>
-</div>
-{% endif %}
-
-<!-- ═══════════════════════════════════════════
-     FACULTIES AND COURSES
-═══════════════════════════════════════════ -->
-<section class="section-light py-5">
-    <div class="container">
-
-        {% if faculties %}
-        {% for faculty in faculties %}
-        <div class="faculty-section mb-5">
-            <div class="faculty-section-header">
-                <h3 class="faculty-title">
-                    <i class="bi bi-diagram-3-fill me-2 text-accent"></i>
-                    {{ faculty.name }}
-                </h3>
-                <span class="course-count-badge">
-                    {{ faculty.courses.count }} Course{% if faculty.courses.count != 1 %}s{% endif %}
-                </span>
-            </div>
-            {% if faculty.description %}
-            <p class="text-muted mb-3">{{ faculty.description }}</p>
-            {% endif %}
-
-            <div class="row g-3">
-                {% for course in faculty.courses.all %}
-                <div class="col-md-6 col-lg-4">
-                    <div class="course-card h-100">
-                        <div class="course-card-header">
-                            <span class="aps-req-badge">
-                                <i class="bi bi-star-fill me-1"></i>
-                                APS {{ course.minimum_aps }}+
-                            </span>
-                            <span class="course-duration">{{ course.duration_years }} yr{% if course.duration_years != 1 %}s{% endif %}</span>
-                        </div>
-                        <h5 class="course-name">{{ course.course_name }}</h5>
-                        {% if course.description %}
-                        <p class="course-desc small text-muted">{{ course.description }}</p>
-                        {% endif %}
-
-                        {% if course.required_subjects %}
-                        <div class="req-subjects mt-2">
-                            <small class="text-muted fw-semibold d-block mb-1">Required Subjects:</small>
-                            {% with reqs=course.get_required_subjects_dict %}
-                            {% for subj, pts in reqs.items %}
-                            <span class="req-subject-pill">{{ subj }}: {{ pts }}+ pts</span>
-                            {% endfor %}
-                            {% endwith %}
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
-                {% empty %}
-                <div class="col-12">
-                    <p class="text-muted small">No courses listed for this faculty yet.</p>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-        {% endfor %}
-
-        {% else %}
-        <div class="empty-state">
-            <i class="bi bi-diagram-3 empty-icon"></i>
-            <h5>No Faculties Added Yet</h5>
-            <p class="text-muted">Course information for this university is coming soon.</p>
+        <!-- Type badge -->
+        {% if university.institution_type %}
+        <div style="margin-bottom:10px;">
+          <span class="uni-type-badge
+            {% if university.institution_type == 'traditional' %}tb-trad
+            {% elif university.institution_type == 'technology' %}tb-tech
+            {% elif university.institution_type == 'comprehensive' %}tb-comp
+            {% else %}tb-dist{% endif %}">
+            <i class="bi bi-mortarboard-fill"></i>
+            {{ university.get_institution_type_display|default:university.institution_type }}
+          </span>
         </div>
         {% endif %}
 
-        <!-- Back button -->
-        <div class="mt-4">
-            <a href="{% url 'universities' %}" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left me-2"></i> Back to All Universities
-            </a>
+        <h1 class="uni-title">{{ university.name }}</h1>
+        <div class="uni-meta-strip">
+          <span class="uni-meta-tag">
+            <i class="bi bi-geo-alt-fill"></i>
+            {{ university.get_province_display }}
+          </span>
+          {% if university.website %}
+          <span class="uni-meta-tag">
+            <i class="bi bi-globe"></i>
+            <a href="{{ university.website }}" target="_blank" rel="noopener">Official Website</a>
+          </span>
+          {% endif %}
+          <span class="uni-meta-tag">
+            <i class="bi bi-diagram-3-fill"></i>
+            {{ faculties|length }} Facult{% if faculties|length == 1 %}y{% else %}ies{% endif %}
+          </span>
         </div>
+      </div>
+      <div class="uni-hero-right">
+        <a href="{% url 'calculator' %}" class="btn-gold">
+          <i class="bi bi-calculator-fill"></i> Check If I Qualify
+        </a>
+      </div>
     </div>
+
+    <!-- Stats bar -->
+    <div class="uni-stats-bar">
+      <div class="uni-stat">
+        <span class="uni-stat-num">{{ faculties|length }}</span>
+        <span class="uni-stat-label">Faculties</span>
+      </div>
+      <div class="uni-stat">
+        <span class="uni-stat-num">
+          {% with total=0 %}
+            {% for f in faculties %}{% with c=f.courses.count %}{% endwith %}{% endfor %}
+            {{ faculties|length }}
+          {% endwith %}
+        </span>
+        <span class="uni-stat-label">Programmes</span>
+      </div>
+      <div class="uni-stat">
+        <span class="uni-stat-num">{{ university.get_province_display }}</span>
+        <span class="uni-stat-label">Province</span>
+      </div>
+      {% if university.abbreviation %}
+      <div class="uni-stat">
+        <span class="uni-stat-num" style="font-family:var(--ff-mono);font-size:.95rem;">
+          {{ university.abbreviation }}
+        </span>
+        <span class="uni-stat-label">Abbreviation</span>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
 </section>
+
+{% if university.description %}
+<div class="desc-banner">
+  <div class="container">
+    <div class="desc-inner">
+      <i class="bi bi-info-circle-fill desc-icon"></i>
+      <p class="desc-text">{{ university.description }}</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- FACULTIES & COURSES -->
+<section class="uni-body">
+  <div class="container">
+
+    {% if faculties %}
+
+    <!-- Faculty jump nav -->
+    {% if faculties|length > 2 %}
+    <div class="faculty-nav">
+      <span class="faculty-nav-label">Jump to</span>
+      {% for faculty in faculties %}
+      <a href="#faculty-{{ forloop.counter }}" class="fac-nav-pill">
+        {{ faculty.name }}
+        <span class="pill-count">{{ faculty.courses.count }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% for faculty in faculties %}
+    <div class="faculty-block" id="faculty-{{ forloop.counter }}">
+      <div class="faculty-hdr">
+        <div class="faculty-hdr-left">
+          <div class="faculty-icon">
+            <i class="bi bi-diagram-3-fill"></i>
+          </div>
+          <div>
+            <h2 class="faculty-name">{{ faculty.name }}</h2>
+            {% if faculty.description %}
+            <p class="faculty-sub">{{ faculty.description|truncatechars:80 }}</p>
+            {% endif %}
+          </div>
+        </div>
+        <span class="course-count-badge">
+          {{ faculty.courses.count }} Course{% if faculty.courses.count != 1 %}s{% endif %}
+        </span>
+      </div>
+
+      <div class="row g-3">
+        {% for course in faculty.courses.all %}
+        <div class="col-md-6 col-lg-4">
+          <div class="course-card">
+            <div class="course-top">
+              <span class="aps-badge">
+                <i class="bi bi-star-fill"></i> APS {{ course.minimum_aps }}+
+              </span>
+              <span class="dur-badge">
+                {{ course.duration_years }} yr{% if course.duration_years != 1 %}s{% endif %}
+              </span>
+            </div>
+            <h5 class="course-name">{{ course.course_name }}</h5>
+            {% if course.description %}
+            <p class="course-desc">{{ course.description }}</p>
+            {% endif %}
+            {% if course.required_subjects %}
+            <div class="mt-auto">
+              <div class="req-label">Required Subjects</div>
+              <div class="req-pills">
+                {% with reqs=course.get_required_subjects_dict %}
+                {% for subj, pts in reqs.items %}
+                <span class="req-pill">{{ subj }}: {{ pts }}+</span>
+                {% endfor %}
+                {% endwith %}
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+          <p style="font-size:.82rem;color:#94A3B8;padding:10px 0 0;">
+            No courses listed for this faculty yet.
+          </p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+
+    {% else %}
+    <div class="empty-state">
+      <i class="bi bi-diagram-3 empty-icon"></i>
+      <h5>No Faculties Added Yet</h5>
+      <p style="font-size:.85rem;color:#64748B;">
+        Course information for this university is coming soon.
+      </p>
+    </div>
+    {% endif %}
+
+    <!-- Inline CTA -->
+    <div class="detail-cta">
+      <div class="detail-cta-text">
+        <h4>Do you qualify for {{ university.abbreviation|default:university.name }}?</h4>
+        <p>Enter your Grade 12 marks and find out in under 2 minutes.</p>
+      </div>
+      <a href="{% url 'calculator' %}" class="btn-dark">
+        <i class="bi bi-lightning-charge-fill"></i> Calculate My APS
+      </a>
+    </div>
+
+    <!-- Back -->
+    <div style="margin-top:28px;">
+      <a href="{% url 'universities' %}" class="btn-back">
+        <i class="bi bi-arrow-left"></i> Back to All Universities
+      </a>
+    </div>
+
+  </div>
+</section>
+
+<script>
+const SA_UNI_DOMAINS={
+  'UCT':'uct.ac.za','UP':'up.ac.za','WITS':'wits.ac.za',
+  'SU':'sun.ac.za','STELLENBOSCH':'sun.ac.za',
+  'UKZN':'ukzn.ac.za','UJ':'uj.ac.za','NWU':'nwu.ac.za',
+  'UFS':'ufs.ac.za','RU':'ru.ac.za','RHODES':'ru.ac.za',
+  'UNISA':'unisa.ac.za','WSU':'wsu.ac.za','UFH':'ufh.ac.za',
+  'MUT':'mut.ac.za','DUT':'dut.ac.za','TUT':'tut.ac.za',
+  'VUT':'vut.ac.za','CUT':'cut.ac.za','CPUT':'cput.ac.za',
+  'UWC':'uwc.ac.za','UNIVEN':'univen.ac.za','UL':'ul.ac.za',
+  'UNIZULU':'unizulu.ac.za','SMU':'smu.ac.za','SMUSA':'smu.ac.za',
+  'SEFAKO':'smu.ac.za','SPU':'spu.ac.za','UMP':'ump.ac.za',
+};
+function extractDomain(url){
+  if(!url) return null;
+  try{ return new URL(url.startsWith('http')?url:'https://'+url).hostname.replace(/^www\./,''); }
+  catch(e){ return null; }
+}
+function tryLoad(img,url){
+  return new Promise(resolve=>{
+    const t=new Image();
+    t.onload=()=>{img.src=url;resolve(true);};
+    t.onerror=()=>resolve(false);
+    t.src=url;
+  });
+}
+document.addEventListener('DOMContentLoaded', async function(){
+  const boxes=document.querySelectorAll('[data-abbr]');
+  for(const box of boxes){
+    const abbr=(box.getAttribute('data-abbr')||'').toUpperCase().trim();
+    const website=box.getAttribute('data-website')||'';
+    const img=box.querySelector('img');
+    if(!img) continue;
+    const domain=extractDomain(website)||SA_UNI_DOMAINS[abbr]||null;
+    if(!domain){box.classList.add('logo-fallback');continue;}
+    if(await tryLoad(img,`https://logo.clearbit.com/${domain}`)) continue;
+    if(await tryLoad(img,`https://www.google.com/s2/favicons?domain=${domain}&sz=64`)) continue;
+    box.classList.add('logo-fallback');
+  }
+});
+</script>
 
 {% endblock %}

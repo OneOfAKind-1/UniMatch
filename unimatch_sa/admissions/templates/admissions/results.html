@@ -1,319 +1,654 @@
 {% extends 'admissions/base.html' %}
-
 {% block title %}Your Results — APS {{ student_aps }}{% endblock %}
-
 {% block content %}
 
-<!-- ═══════════════════════════════════════════
-     RESULTS HEADER / APS SCORE CARD
-═══════════════════════════════════════════ -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Inter:wght@400;500;600&display=swap');
+:root{
+  --navy:#0B1628;--navy-mid:#162038;--navy-soft:#1E2D4A;
+  --gold:#F5A623;--gold-dim:#C8841A;--cream:#F9F6EF;
+  --text-light:#E8E4DB;--text-muted:#8EA0B8;--white:#FFFFFF;
+  --green-hi:#22C55E;--radius-lg:16px;--radius-xl:24px;
+  --font-display:'Playfair Display',Georgia,serif;
+  --font-body:'Inter',system-ui,sans-serif;
+}
+body{font-family:var(--font-body);}
+
+/* ── RESULTS HERO ────────────────────────────── */
+.results-hero{
+  background:var(--navy);padding:56px 0 48px;
+  position:relative;overflow:hidden;
+}
+.results-hero::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(245,166,35,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(245,166,35,.04) 1px,transparent 1px);
+  background-size:60px 60px;
+}
+.results-hero-inner{position:relative;z-index:2;}
+
+/* ── TOP CARD ────────────────────────────────── */
+.results-top-card{
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:var(--radius-xl);
+  padding:32px;
+  backdrop-filter:blur(8px);
+}
+
+/* APS Ring */
+.aps-ring-wrap{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;
+}
+.aps-ring{
+  width:140px;height:140px;border-radius:50%;
+  border:4px solid rgba(245,166,35,.3);
+  background:rgba(245,166,35,.08);
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;margin-bottom:12px;
+  position:relative;
+}
+.aps-ring::before{
+  content:'';position:absolute;inset:-4px;border-radius:50%;
+  background:conic-gradient(var(--gold) 0% 75%, transparent 75%);
+  z-index:-1;mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));
+}
+.aps-number{
+  font-family:var(--font-display);font-size:3rem;font-weight:900;
+  color:var(--gold);line-height:1;
+}
+.aps-ring-label{font-size:.72rem;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase;}
+
+/* Advisor assessment */
+.advisor-callout{
+  display:flex;align-items:flex-start;gap:14px;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:20px;
+}
+.advisor-avatar{
+  flex-shrink:0;width:38px;height:38px;border-radius:50%;
+  background:rgba(245,166,35,.2);border:1px solid rgba(245,166,35,.3);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--gold);font-size:16px;
+}
+.advisor-text strong{
+  display:block;font-size:.78rem;font-weight:700;
+  color:var(--gold);margin-bottom:2px;letter-spacing:.03em;
+}
+.advisor-text span{font-size:.85rem;color:var(--text-light);}
+
+/* Quick stats */
+.quick-stats{display:flex;gap:12px;flex-wrap:wrap;}
+.qs-item{
+  flex:1;min-width:90px;border-radius:var(--radius-lg);
+  padding:16px 14px;text-align:center;
+}
+.qs-success{background:#D1FAE5;border:1px solid #A7F3D0;}
+.qs-warning{background:#FEF3C7;border:1px solid #FDE68A;}
+.qs-info{background:#E0F2FE;border:1px solid #BAE6FD;}
+.qs-num{font-family:var(--font-display);font-size:1.8rem;font-weight:700;line-height:1;margin-bottom:4px;}
+.qs-success .qs-num{color:#065F46;}
+.qs-warning .qs-num{color:#92400E;}
+.qs-info .qs-num{color:#0369A1;}
+.qs-label{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+.qs-success .qs-label{color:#065F46;}
+.qs-warning .qs-label{color:#92400E;}
+.qs-info .qs-label{color:#0369A1;}
+
+/* ── BODY ────────────────────────────────────── */
+.results-body{background:var(--cream);padding:48px 0 80px;}
+
+/* ── TABS ────────────────────────────────────── */
+.results-tabs{
+  display:flex;flex-wrap:wrap;gap:6px;
+  background:#fff;border:1px solid rgba(11,22,40,.08);
+  border-radius:var(--radius-xl);padding:6px;
+  margin-bottom:28px;
+}
+.rtab{
+  display:inline-flex;align-items:center;gap:7px;
+  background:transparent;border:none;color:#64748B;
+  font-size:.82rem;font-weight:600;padding:9px 16px;
+  border-radius:var(--radius-lg);cursor:pointer;
+  transition:background .18s,color .18s;text-decoration:none;
+  font-family:var(--font-body);
+}
+.rtab:hover{background:#F8FAFC;color:var(--navy);}
+.rtab.active{background:var(--navy);color:#fff;}
+.rtab .count-pill{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:20px;height:20px;border-radius:50px;
+  font-size:.67rem;font-weight:700;padding:0 5px;
+}
+.rtab.active .count-pill{background:rgba(255,255,255,.15);color:#fff;}
+.rtab:not(.active) .count-pill-green{background:#D1FAE5;color:#065F46;}
+.rtab:not(.active) .count-pill-amber{background:#FEF3C7;color:#92400E;}
+.rtab:not(.active) .count-pill-blue{background:#E0F2FE;color:#0369A1;}
+
+/* ── MARKS TABLE ─────────────────────────────── */
+.marks-card{
+  background:#fff;border:1px solid rgba(11,22,40,.08);
+  border-radius:var(--radius-xl);overflow:hidden;
+}
+.marks-card-header{
+  display:flex;align-items:center;gap:10px;
+  padding:18px 24px;background:var(--navy);
+  color:#fff;font-size:.88rem;font-weight:600;letter-spacing:.03em;
+}
+.marks-table{width:100%;border-collapse:collapse;}
+.marks-table thead th{
+  font-size:.72rem;font-weight:700;letter-spacing:.07em;
+  text-transform:uppercase;color:#94A3B8;
+  padding:10px 20px;background:#F8FAFC;
+  border-bottom:1px solid #EEF0F3;
+}
+.marks-table tbody tr{border-bottom:1px solid #F3F4F6;transition:background .15s;}
+.marks-table tbody tr:last-child{border-bottom:none;}
+.marks-table tbody tr:hover{background:#FAFBFF;}
+.marks-table td{padding:12px 20px;font-size:.88rem;color:var(--navy);}
+.subject-name{font-weight:600;}
+.mark-pill{
+  display:inline-flex;align-items:center;justify-content:center;
+  background:#F1F5F9;color:var(--navy);font-weight:700;
+  font-size:.78rem;padding:3px 10px;border-radius:50px;
+}
+.pts-pill{
+  display:inline-flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:.78rem;padding:3px 10px;border-radius:50px;
+}
+.pts-8{background:#EEF2FF;color:#4338CA;}
+.pts-7{background:#E0F2FE;color:#0369A1;}
+.pts-6{background:#D1FAE5;color:#065F46;}
+.pts-5{background:#DCFCE7;color:#15803D;}
+.pts-4{background:#F0FDF4;color:#166534;}
+.pts-3{background:#FEF9C3;color:#854D0E;}
+.pts-2{background:#FEF3C7;color:#92400E;}
+.pts-1{background:#FEE2E2;color:#991B1B;}
+.perf-bar-wrap{height:6px;background:#EEF2F7;border-radius:50px;overflow:hidden;min-width:80px;}
+.perf-bar{height:100%;border-radius:50px;}
+.bar-8{background:#6366F1;} .bar-7{background:#0EA5E9;} .bar-6{background:#10B981;}
+.bar-5{background:#22C55E;} .bar-4{background:#84CC16;} .bar-3{background:#EAB308;}
+.bar-2{background:#F97316;} .bar-1{background:#EF4444;}
+.marks-table tfoot td{
+  padding:14px 20px;background:var(--navy);color:#fff;
+  font-weight:700;font-size:.9rem;
+}
+.total-score{font-family:var(--font-display);font-size:1.4rem;color:var(--gold);}
+.lo-note{font-size:.72rem;color:var(--text-muted);}
+
+/* ── COURSE CARDS ────────────────────────────── */
+.course-card{
+  background:#fff;border:1px solid rgba(11,22,40,.08);
+  border-radius:var(--radius-lg);padding:20px;height:100%;
+  display:flex;flex-direction:column;
+  transition:box-shadow .22s,transform .22s;
+}
+.course-card:hover{box-shadow:0 10px 32px rgba(11,22,40,.09);transform:translateY(-3px);}
+.course-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.qual-badge-yes{
+  display:inline-flex;align-items:center;gap:5px;
+  background:#D1FAE5;border:1px solid #A7F3D0;
+  color:#065F46;font-size:.72rem;font-weight:700;
+  padding:4px 10px;border-radius:50px;
+}
+.qual-badge-nearly{
+  display:inline-flex;align-items:center;gap:5px;
+  background:#FEF3C7;border:1px solid #FDE68A;
+  color:#92400E;font-size:.72rem;font-weight:700;
+  padding:4px 10px;border-radius:50px;
+}
+.dur-badge{font-size:.72rem;color:#94A3B8;font-weight:500;}
+.gap-badge{
+  display:inline-flex;align-items:center;
+  background:#FEE2E2;border:1px solid #FCA5A5;
+  color:#991B1B;font-size:.7rem;font-weight:700;
+  padding:3px 8px;border-radius:50px;
+}
+.course-name{font-size:.95rem;font-weight:700;color:var(--navy);margin:0 0 4px;line-height:1.3;}
+.course-uni{font-size:.78rem;color:#475569;display:flex;align-items:center;gap:5px;margin:0 0 2px;}
+.course-fac{font-size:.75rem;color:#94A3B8;font-style:italic;margin:0 0 10px;}
+.course-desc{font-size:.8rem;color:#637189;line-height:1.6;flex:1;margin:0 0 12px;}
+.course-aps-row{
+  display:flex;justify-content:space-between;
+  font-size:.78rem;color:#64748B;
+  background:#F8FAFC;border-radius:9px;padding:8px 12px;margin-top:auto;
+}
+.course-aps-row strong{color:var(--navy);}
+.course-aps-row .my-aps{color:var(--green-hi);}
+.course-aps-row .my-aps-warn{color:#EAB308;}
+.gap-needed{
+  font-size:.8rem;font-weight:600;color:#EAB308;
+  margin-bottom:8px;display:flex;align-items:center;gap:5px;
+}
+.subj-gaps-label{
+  font-size:.68rem;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:#94A3B8;margin-bottom:6px;
+}
+.gap-pill{
+  background:#FEF3C7;border:1px solid #FDE68A;color:#92400E;
+  font-size:.68rem;font-weight:600;padding:3px 8px;border-radius:50px;
+  margin:0 4px 4px 0;display:inline-block;
+}
+
+/* ── UNI CARDS (universities tab) ───────────── */
+.uni-card{
+  background:#fff;border:1px solid rgba(11,22,40,.08);
+  border-radius:var(--radius-lg);padding:20px;
+  display:flex;flex-direction:column;align-items:flex-start;
+  transition:box-shadow .22s,transform .22s;
+}
+.uni-card:hover{box-shadow:0 10px 28px rgba(11,22,40,.09);transform:translateY(-2px);}
+.uni-card-icon{
+  width:52px;height:52px;border-radius:12px;
+  background:#fff;border:1px solid rgba(11,22,40,.1);
+  box-shadow:0 2px 10px rgba(0,0,0,.1);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:12px;overflow:hidden;flex-shrink:0;
+}
+.uni-card-icon img{
+  width:36px;height:36px;object-fit:contain;display:block;
+}
+.uni-card-icon .logo-initials{
+  font-family:var(--font-display);font-size:.8rem;font-weight:900;
+  color:var(--navy);line-height:1;display:none;text-align:center;
+}
+.uni-card-icon.logo-fallback img{ display:none; }
+.uni-card-icon.logo-fallback .logo-initials{ display:block; }
+.uni-card-name{font-size:.95rem;font-weight:700;color:var(--navy);margin:0 0 4px;}
+.uni-card-prov{font-size:.78rem;color:#94A3B8;margin:0 0 14px;display:flex;align-items:center;gap:4px;}
+.btn-view{
+  display:inline-flex;align-items:center;gap:6px;
+  background:transparent;border:1.5px solid #E2E8F0;
+  color:#475569;font-size:.78rem;font-weight:600;
+  padding:7px 14px;border-radius:50px;
+  text-decoration:none;transition:border-color .18s,background .18s,color .18s;width:100%;justify-content:center;
+}
+.btn-view:hover{border-color:var(--gold);background:#FFFBEB;color:var(--navy);}
+
+/* ── ADVISOR TIP ─────────────────────────────── */
+.advisor-tip{
+  display:flex;align-items:flex-start;gap:14px;
+  background:#FFF7ED;border:1px solid #FDE68A;
+  border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:24px;
+}
+.advisor-tip-avatar{
+  flex-shrink:0;width:36px;height:36px;border-radius:50%;
+  background:#F59E0B;display:flex;align-items:center;
+  justify-content:center;color:#fff;font-size:15px;
+}
+.advisor-tip-text{font-size:.85rem;color:#78350F;line-height:1.65;}
+.advisor-tip-text strong{color:#92400E;}
+
+/* ── EMPTY STATE ─────────────────────────────── */
+.empty-state{
+  text-align:center;padding:56px 24px;
+  background:#fff;border-radius:var(--radius-xl);
+  border:1px solid rgba(11,22,40,.06);
+}
+.empty-icon{font-size:3rem;color:#CBD5E1;display:block;margin-bottom:14px;}
+.empty-state h5{font-size:1.05rem;color:var(--navy);margin-bottom:8px;}
+.empty-state p{font-size:.85rem;color:#64748B;}
+
+/* ── RESULTS ACTIONS ─────────────────────────── */
+.results-actions{
+  text-align:center;margin-top:56px;padding-top:36px;
+  border-top:1px solid rgba(11,22,40,.08);
+  display:flex;justify-content:center;gap:12px;flex-wrap:wrap;
+}
+.btn-outline{
+  display:inline-flex;align-items:center;gap:8px;
+  background:transparent;border:1.5px solid #E2E8F0;
+  color:#475569;font-weight:700;font-size:.9rem;
+  padding:12px 24px;border-radius:50px;
+  text-decoration:none;transition:border-color .18s,color .18s;
+}
+.btn-outline:hover{border-color:#94A3B8;color:var(--navy);}
+.btn-gold-lg{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--gold);color:var(--navy);font-weight:700;
+  font-size:.9rem;padding:12px 28px;border-radius:50px;
+  text-decoration:none;transition:background .2s,transform .15s;
+}
+.btn-gold-lg:hover{background:#FFBA45;color:var(--navy);transform:translateY(-1px);}
+
+/* TAB PANE VISIBILITY */
+.tab-pane{display:none;}
+.tab-pane.active{display:block;}
+</style>
+
+<!-- RESULTS HERO -->
 <section class="results-hero">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-10">
+  <div class="container results-hero-inner">
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <div class="results-top-card">
+          <div class="row align-items-center g-4">
 
-                <div class="results-top-card">
-                    <div class="row align-items-center g-4">
-                        <!-- APS Score Display -->
-                        <div class="col-md-4 text-center">
-                            <div class="aps-score-ring">
-                                <div class="aps-score-inner">
-                                    <div class="aps-score-number">{{ student_aps }}</div>
-                                    <div class="aps-score-label">Your APS Score</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Student Info & Level -->
-                        <div class="col-md-8">
-                            <div class="advisor-callout mb-3">
-                                <div class="advisor-avatar">
-                                    <i class="bi bi-person-badge-fill"></i>
-                                </div>
-                                <div>
-                                    <strong>Advisor's Assessment for {{ profile.full_name }}</strong><br>
-                                    <span class="text-muted">{{ aps_level }}</span>
-                                </div>
-                            </div>
-
-                            <!-- Quick Stats -->
-                            <div class="results-quick-stats">
-                                <div class="rqs-item rqs-success">
-                                    <div class="rqs-number">{{ qualified_count }}</div>
-                                    <div class="rqs-label">Courses You Qualify For</div>
-                                </div>
-                                <div class="rqs-item rqs-warning">
-                                    <div class="rqs-number">{{ nearly_count }}</div>
-                                    <div class="rqs-label">Nearly There</div>
-                                </div>
-                                <div class="rqs-item rqs-info">
-                                    <div class="rqs-number">{{ qualified_universities.count }}</div>
-                                    <div class="rqs-label">Universities</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <!-- APS Score ring -->
+            <div class="col-md-3 text-center">
+              <div class="aps-ring-wrap">
+                <div class="aps-ring">
+                  <div class="aps-number">{{ student_aps }}</div>
+                  <div class="aps-ring-label">APS Score</div>
                 </div>
-
+              </div>
             </div>
+
+            <!-- Assessment & stats -->
+            <div class="col-md-9">
+              <div class="advisor-callout mb-3">
+                <div class="advisor-avatar"><i class="bi bi-person-badge-fill"></i></div>
+                <div class="advisor-text">
+                  <strong>Advisor's Assessment — {{ profile.full_name }}</strong>
+                  <span>{{ aps_level }}</span>
+                </div>
+              </div>
+              <div class="quick-stats">
+                <div class="qs-item qs-success">
+                  <div class="qs-num">{{ qualified_count }}</div>
+                  <div class="qs-label">Qualified</div>
+                </div>
+                <div class="qs-item qs-warning">
+                  <div class="qs-num">{{ nearly_count }}</div>
+                  <div class="qs-label">Nearly There</div>
+                </div>
+                <div class="qs-item qs-info">
+                  <div class="qs-num">{{ qualified_universities.count }}</div>
+                  <div class="qs-label">Universities</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
         </div>
+      </div>
     </div>
+  </div>
 </section>
 
-<!-- ═══════════════════════════════════════════
-     MAIN RESULTS CONTENT
-═══════════════════════════════════════════ -->
-<section class="section-light py-5">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-10">
+<!-- RESULTS BODY -->
+<section class="results-body">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
 
-                <!-- Tab Navigation -->
-                <ul class="nav nav-pills results-tabs mb-4" id="resultsTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="subjects-tab" data-bs-toggle="pill"
-                                data-bs-target="#subjects" type="button" role="tab">
-                            <i class="bi bi-journal-check me-1"></i>
-                            Your Marks
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="courses-tab" data-bs-toggle="pill"
-                                data-bs-target="#qualifiedCourses" type="button" role="tab">
-                            <i class="bi bi-patch-check me-1"></i>
-                            Qualified Courses
-                            <span class="badge bg-success ms-1">{{ qualified_count }}</span>
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="nearly-tab" data-bs-toggle="pill"
-                                data-bs-target="#nearlyCourses" type="button" role="tab">
-                            <i class="bi bi-arrow-up-circle me-1"></i>
-                            Nearly There
-                            <span class="badge bg-warning text-dark ms-1">{{ nearly_count }}</span>
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="unis-tab" data-bs-toggle="pill"
-                                data-bs-target="#universities" type="button" role="tab">
-                            <i class="bi bi-bank me-1"></i>
-                            Universities
-                            <span class="badge bg-info text-dark ms-1">{{ qualified_universities.count }}</span>
-                        </button>
-                    </li>
-                </ul>
-
-                <!-- Tab Content -->
-                <div class="tab-content" id="resultsTabContent">
-
-                    <!-- ─ YOUR MARKS TAB ────────────────────────── -->
-                    <div class="tab-pane fade show active" id="subjects" role="tabpanel">
-                        <div class="result-card">
-                            <h4 class="result-card-title">
-                                <i class="bi bi-journal-text me-2 text-primary"></i>
-                                Grade 12 Subject Breakdown
-                            </h4>
-                            <div class="table-responsive">
-                                <table class="table table-hover align-middle">
-                                    <thead class="table-header">
-                                        <tr>
-                                            <th>Subject</th>
-                                            <th class="text-center">Mark %</th>
-                                            <th class="text-center">APS Points</th>
-                                            <th>Performance</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for sr in subject_results %}
-                                        <tr>
-                                            <td class="fw-semibold">{{ sr.subject_name }}</td>
-                                            <td class="text-center">
-                                                <span class="mark-badge">{{ sr.mark }}%</span>
-                                            </td>
-                                            <td class="text-center">
-                                                <span class="pts-badge pts-{{ sr.aps_points }}">
-                                                    {{ sr.aps_points }} pts
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <div class="mark-bar">
-                                                    <div class="mark-bar-fill mark-fill-{{ sr.aps_points }}"
-                                                         style="width: {{ sr.mark }}%"></div>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        {% empty %}
-                                        <tr>
-                                            <td colspan="4" class="text-center text-muted py-4">
-                                                No subject results found.
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                    <tfoot>
-                                        <tr class="table-dark">
-                                            <td colspan="2"><strong>Total APS Score</strong></td>
-                                            <td class="text-center">
-                                                <strong class="fs-5 text-accent">{{ student_aps }}</strong>
-                                            </td>
-                                            <td><small class="text-muted">Life Orientation excluded</small></td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ─ QUALIFIED COURSES TAB ─────────────────── -->
-                    <div class="tab-pane fade" id="qualifiedCourses" role="tabpanel">
-                        {% if qualified_courses %}
-                        <div class="row g-3">
-                            {% for item in qualified_courses %}
-                            <div class="col-md-6">
-                                <div class="course-card course-qualified">
-                                    <div class="course-card-header">
-                                        <span class="qual-badge qual-yes">
-                                            <i class="bi bi-patch-check-fill me-1"></i> Qualifies
-                                        </span>
-                                        <span class="course-duration">{{ item.course.duration_years }} yrs</span>
-                                    </div>
-                                    <h5 class="course-name">{{ item.course.course_name }}</h5>
-                                    <p class="course-faculty">
-                                        <i class="bi bi-building me-1"></i>
-                                        {{ item.course.faculty.university.name }}
-                                    </p>
-                                    <p class="course-faculty-name text-muted small">
-                                        {{ item.course.faculty.name }}
-                                    </p>
-                                    {% if item.course.description %}
-                                    <p class="course-desc small text-muted">{{ item.course.description }}</p>
-                                    {% endif %}
-                                    <div class="course-aps-row">
-                                        <span>Required APS: <strong>{{ item.course.minimum_aps }}</strong></span>
-                                        <span>Your APS: <strong class="text-success">{{ student_aps }}</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                            {% endfor %}
-                        </div>
-                        {% else %}
-                        <div class="empty-state">
-                            <i class="bi bi-search empty-icon"></i>
-                            <h5>No direct matches yet</h5>
-                            <p class="text-muted">
-                                Your APS score of <strong>{{ student_aps }}</strong> doesn't meet minimum requirements
-                                for our current course database. Check the "Nearly There" tab for upgrade advice.
-                            </p>
-                            <a href="{% url 'calculator' %}" class="btn btn-outline-primary">
-                                <i class="bi bi-arrow-left me-1"></i> Recalculate
-                            </a>
-                        </div>
-                        {% endif %}
-                    </div>
-
-                    <!-- ─ NEARLY QUALIFIES TAB ───────────────────── -->
-                    <div class="tab-pane fade" id="nearlyCourses" role="tabpanel">
-                        {% if nearly_courses %}
-                        <div class="advisor-callout mb-4">
-                            <div class="advisor-avatar">
-                                <i class="bi bi-person-badge-fill"></i>
-                            </div>
-                            <div>
-                                <strong>Advisor's Tip:</strong>
-                                These courses are within reach. Improving your marks by just a few points
-                                can open these doors. Consider supplementary exams or gap year study.
-                            </div>
-                        </div>
-                        <div class="row g-3">
-                            {% for item in nearly_courses %}
-                            <div class="col-md-6">
-                                <div class="course-card course-nearly">
-                                    <div class="course-card-header">
-                                        <span class="qual-badge qual-nearly">
-                                            <i class="bi bi-arrow-up-circle me-1"></i> Nearly There
-                                        </span>
-                                        <span class="gap-badge">
-                                            +{{ item.aps_gap }} APS needed
-                                        </span>
-                                    </div>
-                                    <h5 class="course-name">{{ item.course.course_name }}</h5>
-                                    <p class="course-faculty">
-                                        <i class="bi bi-building me-1"></i>
-                                        {{ item.course.faculty.university.name }}
-                                    </p>
-                                    <div class="course-aps-row">
-                                        <span>Required: <strong>{{ item.course.minimum_aps }}</strong></span>
-                                        <span>Your APS: <strong class="text-warning">{{ student_aps }}</strong></span>
-                                    </div>
-                                    {% if item.subject_gaps %}
-                                    <div class="subject-gaps mt-2">
-                                        <small class="text-muted fw-semibold">Subjects to improve:</small>
-                                        {% for subject, gap in item.subject_gaps.items %}
-                                        <span class="gap-pill">{{ subject }}: +{{ gap }} pts needed</span>
-                                        {% endfor %}
-                                    </div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            {% endfor %}
-                        </div>
-                        {% else %}
-                        <div class="empty-state">
-                            <i class="bi bi-trophy-fill empty-icon text-warning"></i>
-                            <h5>Excellent Score!</h5>
-                            <p class="text-muted">
-                                Your APS score qualifies you for most programmes in our database.
-                            </p>
-                        </div>
-                        {% endif %}
-                    </div>
-
-                    <!-- ─ UNIVERSITIES TAB ───────────────────────── -->
-                    <div class="tab-pane fade" id="universities" role="tabpanel">
-                        {% if qualified_universities %}
-                        <div class="row g-3">
-                            {% for uni in qualified_universities %}
-                            <div class="col-md-6 col-lg-4">
-                                <div class="uni-card">
-                                    <div class="uni-card-icon">
-                                        <i class="bi bi-bank-fill"></i>
-                                    </div>
-                                    <h6 class="uni-card-name">{{ uni.name }}</h6>
-                                    <p class="uni-card-province">
-                                        <i class="bi bi-geo-alt me-1"></i>
-                                        {{ uni.get_province_display }}
-                                    </p>
-                                    <a href="{% url 'university_detail' uni.pk %}"
-                                       class="btn btn-outline-primary btn-sm mt-2 w-100">
-                                        View Courses
-                                    </a>
-                                </div>
-                            </div>
-                            {% endfor %}
-                        </div>
-                        {% else %}
-                        <div class="empty-state">
-                            <i class="bi bi-building empty-icon"></i>
-                            <p class="text-muted">No qualifying universities found for your current APS.</p>
-                        </div>
-                        {% endif %}
-                    </div>
-
-                </div><!-- end tab-content -->
-
-                <!-- Actions -->
-                <div class="results-actions mt-5 text-center">
-                    <a href="{% url 'calculator' %}" class="btn btn-outline-primary btn-lg me-3">
-                        <i class="bi bi-arrow-left me-2"></i>Recalculate
-                    </a>
-                    <a href="{% url 'universities' %}" class="btn btn-cta btn-lg">
-                        <i class="bi bi-bank me-2"></i>Browse All Universities
-                    </a>
-                </div>
-
-            </div>
+        <!-- Tab Navigation -->
+        <div class="results-tabs" role="tablist">
+          <button class="rtab active" data-tab="subjects">
+            <i class="bi bi-journal-check"></i> Your Marks
+          </button>
+          <button class="rtab" data-tab="qualified">
+            <i class="bi bi-patch-check"></i> Qualified
+            <span class="count-pill count-pill-green">{{ qualified_count }}</span>
+          </button>
+          <button class="rtab" data-tab="nearly">
+            <i class="bi bi-arrow-up-circle"></i> Nearly There
+            <span class="count-pill count-pill-amber">{{ nearly_count }}</span>
+          </button>
+          <button class="rtab" data-tab="unis">
+            <i class="bi bi-bank"></i> Universities
+            <span class="count-pill count-pill-blue">{{ qualified_universities.count }}</span>
+          </button>
         </div>
+
+        <!-- ── YOUR MARKS ────────────────────────────── -->
+        <div class="tab-pane active" id="tab-subjects">
+          <div class="marks-card">
+            <div class="marks-card-header">
+              <i class="bi bi-journal-text"></i>
+              Grade 12 Subject Breakdown
+            </div>
+            <div class="table-responsive">
+              <table class="marks-table">
+                <thead>
+                  <tr>
+                    <th>Subject</th>
+                    <th style="text-align:center;">Mark %</th>
+                    <th style="text-align:center;">APS Points</th>
+                    <th>Performance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for sr in subject_results %}
+                  <tr>
+                    <td class="subject-name">{{ sr.subject_name }}</td>
+                    <td style="text-align:center;"><span class="mark-pill">{{ sr.mark }}%</span></td>
+                    <td style="text-align:center;">
+                      <span class="pts-pill pts-{{ sr.aps_points }}">{{ sr.aps_points }} pts</span>
+                    </td>
+                    <td>
+                      <div class="perf-bar-wrap">
+                        <div class="perf-bar bar-{{ sr.aps_points }}" style="width:{{ sr.mark }}%;"></div>
+                      </div>
+                    </td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="4" style="text-align:center;color:#94A3B8;padding:32px;">No subject results found.</td></tr>
+                  {% endfor %}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="2">Total APS Score</td>
+                    <td style="text-align:center;"><span class="total-score">{{ student_aps }}</span></td>
+                    <td><span class="lo-note">Life Orientation excluded</span></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── QUALIFIED COURSES ─────────────────────── -->
+        <div class="tab-pane" id="tab-qualified">
+          {% if qualified_courses %}
+          <div class="row g-3">
+            {% for item in qualified_courses %}
+            <div class="col-md-6">
+              <div class="course-card">
+                <div class="course-card-top">
+                  <span class="qual-badge-yes"><i class="bi bi-patch-check-fill"></i> Qualifies</span>
+                  <span class="dur-badge">{{ item.course.duration_years }} yrs</span>
+                </div>
+                <h5 class="course-name">{{ item.course.course_name }}</h5>
+                <p class="course-uni"><i class="bi bi-building"></i>{{ item.course.faculty.university.name }}</p>
+                <p class="course-fac">{{ item.course.faculty.name }}</p>
+                {% if item.course.description %}
+                <p class="course-desc">{{ item.course.description }}</p>
+                {% endif %}
+                <div class="course-aps-row">
+                  <span>Required: <strong>{{ item.course.minimum_aps }}</strong></span>
+                  <span>Your APS: <strong class="my-aps">{{ student_aps }}</strong></span>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-state">
+            <i class="bi bi-search empty-icon"></i>
+            <h5>No direct matches yet</h5>
+            <p>Your APS of <strong>{{ student_aps }}</strong> doesn't meet current minimums. Check "Nearly There" for upgrade advice.</p>
+            <a href="{% url 'calculator' %}" style="display:inline-flex;align-items:center;gap:6px;margin-top:16px;background:transparent;border:1.5px solid #E2E8F0;color:#475569;font-size:.82rem;font-weight:600;padding:9px 18px;border-radius:50px;text-decoration:none;">
+              <i class="bi bi-arrow-left"></i> Recalculate
+            </a>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- ── NEARLY THERE ──────────────────────────── -->
+        <div class="tab-pane" id="tab-nearly">
+          {% if nearly_courses %}
+          <div class="advisor-tip">
+            <div class="advisor-tip-avatar"><i class="bi bi-person-badge-fill"></i></div>
+            <p class="advisor-tip-text">
+              <strong>Advisor's Tip:</strong> These courses are within reach. Improving your marks by just a few points can open these doors. Consider supplementary exams or focused study.
+            </p>
+          </div>
+          <div class="row g-3">
+            {% for item in nearly_courses %}
+            <div class="col-md-6">
+              <div class="course-card">
+                <div class="course-card-top">
+                  <span class="qual-badge-nearly"><i class="bi bi-arrow-up-circle"></i> Nearly There</span>
+                  <span class="gap-badge">+{{ item.aps_gap }} APS needed</span>
+                </div>
+                <h5 class="course-name">{{ item.course.course_name }}</h5>
+                <p class="course-uni"><i class="bi bi-building"></i>{{ item.course.faculty.university.name }}</p>
+                <p class="course-fac">{{ item.course.faculty.name }}</p>
+                {% if item.course.description %}
+                <p class="course-desc">{{ item.course.description }}</p>
+                {% endif %}
+                {% if item.subject_gaps %}
+                <div style="margin-bottom:10px;">
+                  <div class="subj-gaps-label">Subjects to improve</div>
+                  {% for subject, gap in item.subject_gaps.items %}
+                  <span class="gap-pill">{{ subject }}: +{{ gap }} pts</span>
+                  {% endfor %}
+                </div>
+                {% endif %}
+                <div class="course-aps-row">
+                  <span>Required: <strong>{{ item.course.minimum_aps }}</strong></span>
+                  <span>Your APS: <strong class="my-aps-warn">{{ student_aps }}</strong></span>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-state">
+            <i class="bi bi-trophy-fill empty-icon" style="color:#F5A623;"></i>
+            <h5>Excellent Score!</h5>
+            <p>Your APS qualifies you for most programmes in our database.</p>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- ── UNIVERSITIES ──────────────────────────── -->
+        <div class="tab-pane" id="tab-unis">
+          {% if qualified_universities %}
+          <div class="row g-3">
+            {% for uni in qualified_universities %}
+            <div class="col-md-6 col-lg-4">
+              <div class="uni-card">
+                <div class="uni-card-icon"
+                     data-abbr="{{ uni.abbreviation|default:'' }}"
+                     data-website="{{ uni.website|default:'' }}">
+                  <img src="" alt="{{ uni.abbreviation|default:uni.name }} logo" loading="lazy">
+                  <span class="logo-initials">{{ uni.abbreviation|default:uni.name|slice:":3" }}</span>
+                </div>
+                <h6 class="uni-card-name">{{ uni.name }}</h6>
+                <p class="uni-card-prov"><i class="bi bi-geo-alt"></i>{{ uni.get_province_display }}</p>
+                <a href="{% url 'university_detail' uni.pk %}" class="btn-view">
+                  <i class="bi bi-arrow-right-circle"></i> View Courses
+                </a>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-state">
+            <i class="bi bi-building empty-icon"></i>
+            <p>No qualifying universities found for your current APS.</p>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Actions -->
+        <div class="results-actions">
+          <a href="{% url 'calculator' %}" class="btn-outline">
+            <i class="bi bi-arrow-left"></i> Recalculate
+          </a>
+          <a href="{% url 'universities' %}" class="btn-gold-lg">
+            <i class="bi bi-bank"></i> Browse All Universities
+          </a>
+        </div>
+
+      </div>
     </div>
+  </div>
 </section>
+
+<script>
+// Simple tab switching — no Bootstrap pills dependency
+document.addEventListener('DOMContentLoaded', function () {
+  const tabs   = document.querySelectorAll('.rtab');
+  const panes  = document.querySelectorAll('.tab-pane');
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      const target = this.getAttribute('data-tab');
+      tabs.forEach(t => t.classList.remove('active'));
+      panes.forEach(p => p.classList.remove('active'));
+      this.classList.add('active');
+      const pane = document.getElementById('tab-' + target);
+      if (pane) pane.classList.add('active');
+    });
+  });
+
+  // Style count pills by parent tab state
+  function updatePillColors() {
+    tabs.forEach(function (tab) {
+      const pill = tab.querySelector('.count-pill');
+      if (!pill) return;
+      if (tab.classList.contains('active')) {
+        pill.style.background = 'rgba(255,255,255,.15)';
+        pill.style.color = '#fff';
+      } else {
+        const cls = pill.className;
+        if (cls.includes('green')) { pill.style.background='#D1FAE5'; pill.style.color='#065F46'; }
+        if (cls.includes('amber')) { pill.style.background='#FEF3C7'; pill.style.color='#92400E'; }
+        if (cls.includes('blue'))  { pill.style.background='#E0F2FE'; pill.style.color='#0369A1'; }
+      }
+    });
+  }
+  tabs.forEach(t => t.addEventListener('click', updatePillColors));
+  updatePillColors();
+});
+
+// ── University Logo Loader ────────────────────
+const SA_UNI_DOMAINS={
+  'UCT':'uct.ac.za','UP':'up.ac.za','WITS':'wits.ac.za',
+  'SU':'sun.ac.za','STELLENBOSCH':'sun.ac.za',
+  'UKZN':'ukzn.ac.za','UJ':'uj.ac.za','NWU':'nwu.ac.za',
+  'UFS':'ufs.ac.za','RU':'ru.ac.za','RHODES':'ru.ac.za',
+  'UNISA':'unisa.ac.za','WSU':'wsu.ac.za','UFH':'ufh.ac.za',
+  'MUT':'mut.ac.za','DUT':'dut.ac.za','TUT':'tut.ac.za',
+  'VUT':'vut.ac.za','CUT':'cut.ac.za','CPUT':'cput.ac.za',
+  'UWC':'uwc.ac.za','UNIVEN':'univen.ac.za','UL':'ul.ac.za',
+  'UNIZULU':'unizulu.ac.za','SMU':'smu.ac.za','SEFAKO':'smu.ac.za',
+  'SPU':'spu.ac.za','MPU':'mpu.ac.za',
+};
+function extractDomain(url){
+  if(!url) return null;
+  try{ return new URL(url.startsWith('http')?url:'https://'+url).hostname.replace(/^www\./,''); }
+  catch(e){ return null; }
+}
+function tryLogoLoad(img,url){
+  return new Promise(function(resolve){
+    const t=new Image();
+    t.onload=function(){ img.src=url; resolve(true); };
+    t.onerror=function(){ resolve(false); };
+    t.src=url;
+  });
+}
+(async function loadLogos(){
+  const boxes=document.querySelectorAll('[data-abbr]');
+  for(const box of boxes){
+    const abbr=(box.getAttribute('data-abbr')||'').toUpperCase().trim();
+    const website=box.getAttribute('data-website')||'';
+    const img=box.querySelector('img');
+    if(!img) continue;
+    const domain=extractDomain(website)||SA_UNI_DOMAINS[abbr]||null;
+    if(!domain){ box.classList.add('logo-fallback'); continue; }
+    if(await tryLogoLoad(img,`https://logo.clearbit.com/${domain}`)) continue;
+    if(await tryLogoLoad(img,`https://www.google.com/s2/favicons?domain=${domain}&sz=64`)) continue;
+    box.classList.add('logo-fallback');
+  }
+})();
+</script>
 
 {% endblock %}

@@ -1,250 +1,1116 @@
 {% extends 'admissions/base.html' %}
-
 {% block title %}Home{% endblock %}
-
 {% block content %}
 
-<!-- ═══════════════════════════════════════════
-     HERO SECTION
-═══════════════════════════════════════════ -->
-<section class="hero-section">
-    <div class="hero-bg-pattern"></div>
-    <div class="container position-relative">
-        <div class="row align-items-center min-vh-hero">
-            <div class="col-lg-6">
-                <div class="hero-badge mb-4">
-                    <i class="bi bi-star-fill me-2"></i>
-                    South Africa's Student Matching Platform
-                </div>
-                <h1 class="hero-title">
-                    Find Your <span class="text-gradient">Perfect</span><br>
-                    University Match
-                </h1>
-                <p class="hero-subtitle">
-                    Enter your Grade 12 marks, calculate your APS score instantly,
-                    and discover every university programme you qualify for across South Africa.
-                </p>
-                <div class="d-flex flex-wrap gap-3 mt-4">
-                    <a href="{% url 'calculator' %}" class="btn btn-cta btn-lg px-5">
-                        <i class="bi bi-lightning-charge-fill me-2"></i>
-                        Calculate My APS
-                    </a>
-                    <a href="{% url 'universities' %}" class="btn btn-outline-light btn-lg px-4">
-                        <i class="bi bi-bank me-2"></i>
-                        Browse Universities
-                    </a>
-                </div>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap');
 
-                <!-- Quick Stats -->
-                <div class="hero-stats mt-5">
-                    <div class="stat-item">
-                        <span class="stat-number">{{ university_count }}</span>
-                        <span class="stat-label">Universities</span>
-                    </div>
-                    <div class="stat-divider"></div>
-                    <div class="stat-item">
-                        <span class="stat-number">{{ faculty_count }}</span>
-                        <span class="stat-label">Faculties</span>
-                    </div>
-                    <div class="stat-divider"></div>
-                    <div class="stat-item">
-                        <span class="stat-number">{{ course_count }}+</span>
-                        <span class="stat-label">Courses</span>
-                    </div>
-                </div>
-            </div>
+/* ─── TOKENS ── */
+:root {
+  --ink:        #06101F;
+  --navy:       #0B1628;
+  --navy-soft:  #1E2D4A;
+  --gold:       #F5A623;
+  --gold-light: #FFBA45;
+  --gold-pale:  #FEF3C7;
+  --parchment:  #F5F2EB;
+  --mist:       #8EA0B8;
+  --fog:        #C8D6E8;
+  --white:      #FFFFFF;
+  --green:      #22C55E;
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --ff-display: 'Playfair Display', Georgia, serif;
+  --ff-body:    'DM Sans', system-ui, sans-serif;
+  --ff-mono:    'DM Mono', 'Courier New', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { font-family: var(--ff-body); margin: 0; }
 
-            <!-- Hero Illustration Card -->
-            <div class="col-lg-6 d-none d-lg-flex justify-content-center">
-                <div class="hero-card-stack">
-                    <div class="hero-card hero-card-back">
-                        <div class="hc-label">APS Score</div>
-                        <div class="hc-score">38</div>
-                    </div>
-                    <div class="hero-card hero-card-front">
-                        <div class="hc-header">
-                            <i class="bi bi-patch-check-fill text-success me-2"></i>
-                            <span>You Qualify!</span>
-                        </div>
-                        <div class="hc-uni">BSc Computer Science</div>
-                        <div class="hc-detail">University of Cape Town</div>
-                        <div class="hc-aps-bar">
-                            <div class="hc-aps-fill" style="width:75%"></div>
-                        </div>
-                        <div class="hc-footer">APS Required: 36 &nbsp;|&nbsp; Your APS: 38</div>
-                    </div>
-                </div>
-            </div>
+/* ═══════════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════════ */
+.hero {
+  background: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  padding: 100px 0 80px;
+}
+
+/* Grid texture */
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(245,166,35,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,166,35,.035) 1px, transparent 1px);
+  background-size: 72px 72px;
+  pointer-events: none;
+}
+
+/* Radial glow */
+.hero-glow {
+  position: absolute;
+  right: 5%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 700px; height: 700px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245,166,35,.10) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+/* Canvas for particles */
+#hero-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .55;
+}
+
+.hero-inner { position: relative; z-index: 2; }
+
+/* Eyebrow pill */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(245,166,35,.1);
+  border: 1px solid rgba(245,166,35,.28);
+  color: var(--gold);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border-radius: 50px;
+  margin-bottom: 30px;
+}
+.eyebrow-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: .5; transform: scale(.75); }
+}
+
+/* Hero headline */
+.hero-h1 {
+  font-family: var(--ff-display);
+  font-size: clamp(3rem, 6vw, 5rem);
+  font-weight: 900;
+  color: var(--white);
+  line-height: 1.04;
+  margin: 0 0 26px;
+  letter-spacing: -.03em;
+}
+.hero-h1 em {
+  font-style: italic;
+  color: var(--gold);
+}
+
+.hero-sub {
+  font-size: 1.05rem;
+  color: var(--mist);
+  line-height: 1.8;
+  max-width: 480px;
+  margin: 0 0 44px;
+}
+
+/* CTA buttons */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--gold);
+  color: var(--navy);
+  font-family: var(--ff-body);
+  font-weight: 700;
+  font-size: .95rem;
+  padding: 15px 32px;
+  border-radius: 50px;
+  border: none;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .2s, transform .15s, box-shadow .2s;
+  box-shadow: 0 4px 24px rgba(245,166,35,.3);
+}
+.btn-primary:hover {
+  background: var(--gold-light);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(245,166,35,.4);
+  color: var(--navy);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  background: rgba(255,255,255,.06);
+  color: var(--fog);
+  font-family: var(--ff-body);
+  font-weight: 500;
+  font-size: .95rem;
+  padding: 15px 28px;
+  border-radius: 50px;
+  border: 1px solid rgba(255,255,255,.14);
+  text-decoration: none;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.btn-secondary:hover {
+  background: rgba(255,255,255,.1);
+  border-color: rgba(255,255,255,.3);
+  color: var(--white);
+}
+
+.hero-btns { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* Stats strip */
+.hero-stats {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-top: 56px;
+  flex-wrap: wrap;
+  row-gap: 16px;
+}
+.stat {
+  padding-right: 32px;
+  margin-right: 32px;
+  border-right: 1px solid rgba(255,255,255,.1);
+}
+.stat:last-child { border-right: none; margin-right: 0; }
+.stat-num {
+  display: block;
+  font-family: var(--ff-mono);
+  font-size: 2rem;
+  font-weight: 500;
+  color: var(--white);
+  line-height: 1;
+  letter-spacing: -.02em;
+}
+.stat-label {
+  display: block;
+  font-size: .68rem;
+  color: var(--mist);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  margin-top: 5px;
+}
+
+/* ── HERO CARD STACK ── */
+.card-stage {
+  position: relative;
+  width: 360px;
+  height: 280px;
+  margin: 0 auto;
+}
+
+.hcard {
+  position: absolute;
+  width: 310px;
+  border-radius: var(--r-lg);
+  padding: 24px;
+}
+
+.hcard-back {
+  background: rgba(30,45,74,.75);
+  border: 1px solid rgba(245,166,35,.18);
+  backdrop-filter: blur(10px);
+  bottom: 0; right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 22px 26px;
+  animation: floatB 6s ease-in-out infinite;
+}
+.hcard-back .cb-label {
+  font-size: .65rem;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: var(--mist);
+  margin-bottom: 6px;
+}
+.hcard-back .cb-score {
+  font-family: var(--ff-mono);
+  font-size: 5rem;
+  font-weight: 500;
+  color: var(--gold);
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+
+.hcard-front {
+  background: rgba(255,255,255,.97);
+  border: 1px solid rgba(255,255,255,.6);
+  top: 0; left: 0;
+  animation: floatF 6s ease-in-out .7s infinite;
+  box-shadow: 0 24px 64px rgba(0,0,0,.4);
+}
+
+.cf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #D1FAE5;
+  color: #065F46;
+  font-size: .68rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 50px;
+  margin-bottom: 14px;
+}
+.cf-degree {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0 0 3px;
+}
+.cf-uni {
+  font-size: .8rem;
+  color: #64748B;
+  margin: 0 0 18px;
+}
+.cf-bar-track {
+  background: #EEF2F7;
+  border-radius: 50px;
+  height: 5px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.cf-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #22C55E, #16A34A);
+  border-radius: 50px;
+  width: 76%;
+}
+.cf-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: .68rem;
+  color: #94A3B8;
+  font-family: var(--ff-mono);
+}
+.cf-foot strong { color: #15803D; }
+
+/* Uni logo badge on card */
+.cf-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cf-logo {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  background: #fff;
+  border: 1px solid #E2E8F0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,.1);
+}
+.cf-logo img {
+  width: 20px; height: 20px;
+  object-fit: contain;
+}
+.cf-logo .cf-logo-fallback {
+  font-family: var(--ff-mono);
+  font-size: .5rem;
+  font-weight: 700;
+  color: var(--navy);
+  display: none;
+}
+.cf-logo.logo-err img { display: none; }
+.cf-logo.logo-err .cf-logo-fallback { display: block; }
+.cf-uni-name {
+  font-size: .72rem;
+  color: #475569;
+  font-weight: 500;
+}
+
+@keyframes floatF {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50%       { transform: translateY(-12px) rotate(-1.5deg); }
+}
+@keyframes floatB {
+  0%, 100% { transform: translateY(0) rotate(3.5deg); }
+  50%       { transform: translateY(-7px) rotate(3.5deg); }
+}
+
+/* ═══════════════════════════════════════════════
+   PROCESS — TIMELINE RAIL
+═══════════════════════════════════════════════ */
+.process {
+  background: var(--parchment);
+  padding: 100px 0;
+}
+
+.section-eyebrow {
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 12px;
+  display: block;
+}
+.section-h2 {
+  font-family: var(--ff-display);
+  font-size: clamp(1.9rem, 3.5vw, 2.8rem);
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.12;
+  margin: 0 0 18px;
+  letter-spacing: -.02em;
+}
+.section-sub {
+  font-size: 1rem;
+  color: #637189;
+  line-height: 1.75;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+/* Timeline */
+.timeline {
+  position: relative;
+  margin-top: 72px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0;
+}
+
+/* Connecting rail line */
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  left: calc(16.666% + 28px);
+  right: calc(16.666% + 28px);
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold), rgba(245,166,35,.3));
+  z-index: 0;
+}
+
+.tl-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 24px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Step node */
+.tl-node {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 2px solid rgba(11,22,40,.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: var(--navy);
+  margin-bottom: 28px;
+  flex-shrink: 0;
+  transition: background .2s, border-color .2s, box-shadow .2s;
+  box-shadow: 0 2px 12px rgba(11,22,40,.06);
+}
+.tl-step:hover .tl-node {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--navy);
+  box-shadow: 0 6px 24px rgba(245,166,35,.35);
+}
+
+/* Active / featured step */
+.tl-step.tl-featured .tl-node {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--gold);
+  box-shadow: 0 8px 28px rgba(11,22,40,.25);
+}
+
+.tl-step-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0 0 8px;
+}
+.tl-step-desc {
+  font-size: .85rem;
+  color: #637189;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.tl-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 60px;
+}
+
+/* ═══════════════════════════════════════════════
+   APS EXPLORER — THE SIGNATURE ELEMENT
+═══════════════════════════════════════════════ */
+.aps-section {
+  background: var(--navy);
+  padding: 100px 0 0;
+  position: relative;
+  overflow: hidden;
+}
+.aps-section::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(245,166,35,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,166,35,.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+}
+.aps-inner { position: relative; z-index: 1; }
+.aps-section .section-eyebrow { color: rgba(245,166,35,.55); }
+.aps-section .section-h2 { color: var(--white); }
+.aps-section .section-sub { color: var(--mist); }
+
+/* Tile strip */
+.aps-tiles {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  margin: 52px 0 0;
+}
+
+.aps-tile {
+  border-radius: 12px 12px 0 0;
+  padding: 20px 8px 16px;
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  transition: transform .2s, box-shadow .2s;
+  border: 1px solid transparent;
+  border-bottom: none;
+}
+.aps-tile:hover, .aps-tile.active {
+  transform: translateY(-4px);
+}
+
+.aps-tile-pts {
+  font-family: var(--ff-mono);
+  font-size: 1.6rem;
+  font-weight: 500;
+  color: var(--white);
+  display: block;
+  line-height: 1;
+  margin-bottom: 5px;
+}
+.aps-tile-range {
+  font-size: .62rem;
+  color: rgba(255,255,255,.5);
+  font-weight: 500;
+  letter-spacing: .04em;
+}
+.aps-tile-label {
+  font-size: .58rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-top: 6px;
+  display: block;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.aps-tile.active .aps-tile-label { opacity: 1; }
+
+/* Tile colors */
+.t1 { background: rgba(239,68,68,.15);  border-color: rgba(239,68,68,.3); }
+.t2 { background: rgba(249,115,22,.15); border-color: rgba(249,115,22,.3); }
+.t3 { background: rgba(234,179,8,.15);  border-color: rgba(234,179,8,.3); }
+.t4 { background: rgba(132,204,22,.15); border-color: rgba(132,204,22,.3); }
+.t5 { background: rgba(34,197,94,.15);  border-color: rgba(34,197,94,.3); }
+.t6 { background: rgba(16,185,129,.15); border-color: rgba(16,185,129,.3); }
+.t7 { background: rgba(14,165,233,.15); border-color: rgba(14,165,233,.3); }
+.t8 { background: rgba(99,102,241,.15); border-color: rgba(99,102,241,.3); }
+
+.t1.active, .t1:hover { background: rgba(239,68,68,.25);   box-shadow: 0 -6px 20px rgba(239,68,68,.2); }
+.t2.active, .t2:hover { background: rgba(249,115,22,.25);  box-shadow: 0 -6px 20px rgba(249,115,22,.2); }
+.t3.active, .t3:hover { background: rgba(234,179,8,.25);   box-shadow: 0 -6px 20px rgba(234,179,8,.2); }
+.t4.active, .t4:hover { background: rgba(132,204,22,.25);  box-shadow: 0 -6px 20px rgba(132,204,22,.2); }
+.t5.active, .t5:hover { background: rgba(34,197,94,.25);   box-shadow: 0 -6px 20px rgba(34,197,94,.2); }
+.t6.active, .t6:hover { background: rgba(16,185,129,.25);  box-shadow: 0 -6px 20px rgba(16,185,129,.2); }
+.t7.active, .t7:hover { background: rgba(14,165,233,.25);  box-shadow: 0 -6px 20px rgba(14,165,233,.2); }
+.t8.active, .t8:hover { background: rgba(99,102,241,.25);  box-shadow: 0 -6px 20px rgba(99,102,241,.2); }
+
+/* Reveal panel */
+.aps-panel {
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.1);
+  border-top: none;
+  border-radius: 0 0 20px 20px;
+  padding: 28px 32px;
+  display: none;
+  gap: 32px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.aps-panel.visible { display: flex; }
+
+.panel-score-block {
+  flex-shrink: 0;
+}
+.panel-pts-big {
+  font-family: var(--ff-mono);
+  font-size: 3.5rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+.panel-range {
+  font-size: .78rem;
+  color: var(--mist);
+  margin-top: 6px;
+}
+
+.panel-divider {
+  width: 1px;
+  height: 70px;
+  background: rgba(255,255,255,.12);
+  flex-shrink: 0;
+}
+
+.panel-text {
+  flex: 1;
+  min-width: 200px;
+}
+.panel-level {
+  font-size: .68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  margin-bottom: 6px;
+}
+.panel-desc {
+  font-size: .88rem;
+  color: var(--fog);
+  line-height: 1.7;
+  margin: 0;
+}
+
+.panel-programmes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+  max-width: 280px;
+}
+.prog-tag {
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.12);
+  color: var(--fog);
+  font-size: .68rem;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 50px;
+}
+
+/* Hint text below tiles */
+.aps-hint {
+  text-align: center;
+  font-size: .75rem;
+  color: rgba(142,160,184,.55);
+  padding: 20px 0 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.aps-hint-icon { animation: bounce 2s ease-in-out infinite; }
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-3px); }
+}
+
+/* ═══════════════════════════════════════════════
+   CTA — FULL GOLD INVERSION
+═══════════════════════════════════════════════ */
+.cta-section {
+  background: var(--gold);
+  padding: 110px 0;
+}
+
+.cta-inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 40px;
+}
+
+.cta-h2 {
+  font-family: var(--ff-display);
+  font-size: clamp(2.4rem, 4.5vw, 3.6rem);
+  font-weight: 900;
+  color: var(--navy);
+  line-height: 1.06;
+  margin: 0 0 20px;
+  letter-spacing: -.03em;
+}
+.cta-h2 em {
+  font-style: italic;
+  opacity: .65;
+}
+
+.cta-sub {
+  font-size: 1rem;
+  color: rgba(11,22,40,.65);
+  line-height: 1.7;
+  margin: 0;
+  max-width: 440px;
+}
+
+.btn-dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--navy);
+  color: var(--gold);
+  font-family: var(--ff-body);
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 17px 38px;
+  border-radius: 50px;
+  border: none;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .2s, transform .15s;
+  box-shadow: 0 6px 28px rgba(11,22,40,.3);
+}
+.btn-dark:hover {
+  background: var(--ink);
+  transform: translateY(-2px);
+  color: var(--gold);
+}
+
+.cta-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 28px;
+}
+.trust-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .78rem;
+  font-weight: 600;
+  color: rgba(11,22,40,.5);
+}
+.trust-item i { color: var(--navy); }
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════ */
+@media (max-width: 991px) {
+  .card-stage { display: none; }
+  .hero { min-height: auto; padding: 80px 0 60px; }
+}
+
+@media (max-width: 767px) {
+  .timeline { grid-template-columns: 1fr; gap: 40px; }
+  .timeline::before { display: none; }
+  .tl-step { align-items: flex-start; text-align: left; flex-direction: row; gap: 20px; }
+  .tl-node { flex-shrink: 0; margin-bottom: 0; }
+
+  .aps-tiles { grid-template-columns: repeat(4, 1fr); }
+  .aps-tile { border-radius: 10px; border-bottom: 1px solid transparent; }
+
+  .cta-inner { grid-template-columns: 1fr; }
+  .stat { padding-right: 0; margin-right: 0; border-right: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+  #hero-canvas { display: none; }
+}
+</style>
+
+<!-- HERO -->
+<section class="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-glow"></div>
+  <div class="container hero-inner">
+    <div class="row align-items-center">
+
+      <!-- Left -->
+      <div class="col-lg-6 mb-5 mb-lg-0">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          South Africa's University Matching Platform
         </div>
-    </div>
-</section>
 
-<!-- ═══════════════════════════════════════════
-     HOW IT WORKS
-═══════════════════════════════════════════ -->
-<section class="section-light py-6">
-    <div class="container">
-        <div class="section-header text-center mb-5">
-            <span class="section-eyebrow">Simple Process</span>
-            <h2 class="section-title">How UniMatch SA Works</h2>
-            <p class="section-subtitle">Three steps to find your university path</p>
-        </div>
+        <h1 class="hero-h1">
+          Find Your<br>
+          <em>Perfect</em><br>
+          University Match.
+        </h1>
 
-        <div class="row g-4 justify-content-center">
-            <!-- Step 1 -->
-            <div class="col-md-4">
-                <div class="step-card">
-                    <div class="step-number">01</div>
-                    <div class="step-icon">
-                        <i class="bi bi-pencil-square"></i>
-                    </div>
-                    <h4 class="step-title">Enter Your Marks</h4>
-                    <p class="step-desc">
-                        Input your Grade 12 subject marks. Our system accepts
-                        all NSC subjects and handles Life Orientation correctly.
-                    </p>
-                </div>
-            </div>
-
-            <!-- Step 2 -->
-            <div class="col-md-4">
-                <div class="step-card step-card-featured">
-                    <div class="step-number">02</div>
-                    <div class="step-icon">
-                        <i class="bi bi-calculator-fill"></i>
-                    </div>
-                    <h4 class="step-title">Instant APS Score</h4>
-                    <p class="step-desc">
-                        We automatically convert your percentage marks to APS points
-                        using official South African university conversion tables.
-                    </p>
-                </div>
-            </div>
-
-            <!-- Step 3 -->
-            <div class="col-md-4">
-                <div class="step-card">
-                    <div class="step-number">03</div>
-                    <div class="step-icon">
-                        <i class="bi bi-map-fill"></i>
-                    </div>
-                    <h4 class="step-title">Discover Your Options</h4>
-                    <p class="step-desc">
-                        See every course you qualify for, near-matches with upgrade
-                        advice, and universities across all 9 provinces.
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <div class="text-center mt-5">
-            <a href="{% url 'calculator' %}" class="btn btn-cta btn-lg px-5">
-                <i class="bi bi-arrow-right-circle me-2"></i> Get Started Now
-            </a>
-        </div>
-    </div>
-</section>
-
-<!-- ═══════════════════════════════════════════
-     APS SCALE REFERENCE
-═══════════════════════════════════════════ -->
-<section class="section-dark py-6">
-    <div class="container">
-        <div class="section-header text-center mb-5">
-            <span class="section-eyebrow text-accent">APS Reference</span>
-            <h2 class="section-title text-white">Understanding Your APS Score</h2>
-            <p class="section-subtitle text-white-50">
-                The Admission Point Score converts your percentage marks to points.
-                Most universities use 6 best subjects (excluding Life Orientation).
-            </p>
-        </div>
-
-        <div class="aps-table-wrapper">
-            <div class="aps-grid">
-                {% for range_data in aps_ranges %}
-                <div class="aps-row">
-                    <div class="aps-range">{{ range_data.range }}</div>
-                    <div class="aps-bar-wrap">
-                        <div class="aps-bar-fill" style="width: {{ range_data.percent }}%"></div>
-                    </div>
-                    <div class="aps-pts">{{ range_data.points }} pts</div>
-                </div>
-                {% empty %}
-                <!-- Static fallback if no context data -->
-                <div class="row g-3 text-center">
-                    <div class="col-6 col-md-3 col-lg-auto">
-                        <div class="aps-badge aps-8">90–100% = <strong>8 pts</strong></div>
-                    </div>
-                    <div class="col-6 col-md-3 col-lg-auto">
-                        <div class="aps-badge aps-7">80–89% = <strong>7 pts</strong></div>
-                    </div>
-                    <div class="col-6 col-md-3 col-lg-auto">
-                        <div class="aps-badge aps-6">70–79% = <strong>6 pts</strong></div>
-                    </div>
-                    <div class="col-6 col-md-3 col-lg-auto">
-                        <div class="aps-badge aps-5">60–69% = <strong>5 pts</strong></div>
-                    </div>
-                    <div class="col-6 col-md-3 col-lg-auto">
-                        <div class="aps-badge aps-4">50–59% = <strong>4 pts</strong></div>
-                    </div>
-                    <div class="col-6 col-md-3 col-lg-auto">
-                        <div class="aps-badge aps-3">40–49% = <strong>3 pts</strong></div>
-                    </div>
-                    <div class="col-6 col-md-3 col-lg-auto">
-                        <div class="aps-badge aps-2">30–39% = <strong>2 pts</strong></div>
-                    </div>
-                    <div class="col-6 col-md-3 col-lg-auto">
-                        <div class="aps-badge aps-1">0–29% = <strong>1 pt</strong></div>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-
-        <!-- APS Reference Scale — always visible -->
-        <div class="row g-3 text-center mt-4">
-            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
-                <div class="aps-badge aps-8">90–100% = <strong>8 pts</strong></div>
-            </div>
-            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
-                <div class="aps-badge aps-7">80–89% = <strong>7 pts</strong></div>
-            </div>
-            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
-                <div class="aps-badge aps-6">70–79% = <strong>6 pts</strong></div>
-            </div>
-            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
-                <div class="aps-badge aps-5">60–69% = <strong>5 pts</strong></div>
-            </div>
-            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
-                <div class="aps-badge aps-4">50–59% = <strong>4 pts</strong></div>
-            </div>
-            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
-                <div class="aps-badge aps-3">40–49% = <strong>3 pts</strong></div>
-            </div>
-            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
-                <div class="aps-badge aps-2">30–39% = <strong>2 pts</strong></div>
-            </div>
-            <div class="col-6 col-sm-3 col-lg-auto mx-auto">
-                <div class="aps-badge aps-1">0–29% = <strong>1 pt</strong></div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ═══════════════════════════════════════════
-     CTA BANNER
-═══════════════════════════════════════════ -->
-<section class="cta-banner py-6">
-    <div class="container text-center">
-        <h2 class="cta-title">Ready to Find Your University Match?</h2>
-        <p class="cta-subtitle">
-            It takes less than 2 minutes. No account needed. Free forever.
+        <p class="hero-sub">
+          Enter your Grade 12 marks, get your APS instantly,
+          and see every programme you qualify for — across all 26 South African universities.
         </p>
-        <a href="{% url 'calculator' %}" class="btn btn-cta btn-xl mt-3">
-            <i class="bi bi-lightning-charge-fill me-2"></i>
-            Calculate My APS Score Now
-        </a>
+
+        <div class="hero-btns">
+          <a href="{% url 'calculator' %}" class="btn-primary">
+            <i class="bi bi-lightning-charge-fill"></i>
+            Calculate My APS
+          </a>
+          <a href="{% url 'universities' %}" class="btn-secondary">
+            <i class="bi bi-bank"></i>
+            Browse Universities
+          </a>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat">
+            <span class="stat-num">{{ university_count }}</span>
+            <span class="stat-label">Universities</span>
+          </div>
+          <div class="stat">
+            <span class="stat-num">{{ faculty_count }}</span>
+            <span class="stat-label">Faculties</span>
+          </div>
+          <div class="stat">
+            <span class="stat-num">{{ course_count }}+</span>
+            <span class="stat-label">Courses listed</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: floating cards -->
+      <div class="col-lg-6 d-none d-lg-flex justify-content-center">
+        <div class="card-stage">
+          <div class="hcard hcard-back">
+            <span class="cb-label">Your APS Score</span>
+            <span class="cb-score">38</span>
+          </div>
+          <div class="hcard hcard-front">
+            <div class="cf-badge">
+              <i class="bi bi-patch-check-fill"></i> You Qualify
+            </div>
+            <div class="cf-logo-row">
+              <div class="cf-logo" id="heroCardLogo">
+                <img src="" alt="UCT">
+                <span class="cf-logo-fallback">UCT</span>
+              </div>
+              <span class="cf-uni-name">University of Cape Town</span>
+            </div>
+            <p class="cf-degree">BSc Computer Science</p>
+            <div class="cf-bar-track"><div class="cf-bar-fill"></div></div>
+            <div class="cf-foot">
+              <span>Required: <strong>36 pts</strong></span>
+              <span>Your APS: <strong>38 pts</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
+  </div>
 </section>
+
+
+<!-- PROCESS -->
+<section class="process">
+  <div class="container">
+    <div class="text-center">
+      <span class="section-eyebrow">How it works</span>
+      <h2 class="section-h2">From marks to matches<br>in three steps</h2>
+      <p class="section-sub">No account, no forms — just your Grade 12 marks.</p>
+    </div>
+
+    <div class="timeline">
+      <div class="tl-step">
+        <div class="tl-node">
+          <i class="bi bi-pencil-square"></i>
+        </div>
+        <div>
+          <h3 class="tl-step-title">Enter Your Marks</h3>
+          <p class="tl-step-desc">Type in your Grade 12 subject percentages. We handle all NSC subjects and exclude Life Orientation automatically.</p>
+        </div>
+      </div>
+
+      <div class="tl-step tl-featured">
+        <div class="tl-node">
+          <i class="bi bi-calculator-fill"></i>
+        </div>
+        <div>
+          <h3 class="tl-step-title">Get Your APS Score</h3>
+          <p class="tl-step-desc">We convert your marks to APS points using official South African university conversion tables — instantly and accurately.</p>
+        </div>
+      </div>
+
+      <div class="tl-step">
+        <div class="tl-node">
+          <i class="bi bi-map-fill"></i>
+        </div>
+        <div>
+          <h3 class="tl-step-title">See Your Matches</h3>
+          <p class="tl-step-desc">Every programme you qualify for, near-misses with upgrade advice, and universities across all 9 provinces.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tl-cta">
+      <a href="{% url 'calculator' %}" class="btn-primary" style="padding: 15px 40px; font-size: 1rem;">
+        <i class="bi bi-arrow-right-circle-fill"></i>
+        Start Now — It's Free
+      </a>
+    </div>
+  </div>
+</section>
+
+
+<!-- APS EXPLORER -->
+<section class="aps-section">
+  <div class="container aps-inner">
+    <div class="text-center">
+      <span class="section-eyebrow">APS Reference</span>
+      <h2 class="section-h2">What does your APS unlock?</h2>
+      <p class="section-sub">Hover any score band to see what it means and which programmes become available.</p>
+    </div>
+
+    <div class="aps-tiles" id="apsTiles">
+      <div class="aps-tile t1" data-pts="1" data-range="0–29%" data-level="Below Average" data-color="#EF4444"
+           data-desc="A score in this band usually means you'll need to improve before applying to most degree programmes. Consider bridging courses or matric rewrites."
+           data-progs="Bridging Courses,Adult Education,Skill Programmes">
+        <span class="aps-tile-pts">1</span>
+        <span class="aps-tile-range">0–29%</span>
+        <span class="aps-tile-label" style="color:#EF4444;">Below avg</span>
+      </div>
+      <div class="aps-tile t2" data-pts="2" data-range="30–39%" data-level="Developing" data-color="#F97316"
+           data-desc="Some diploma programmes and colleges become accessible. Focus on improving your core subjects — small gains have big impact."
+           data-progs="TVET Diplomas,Certificate Programmes,Learnerships">
+        <span class="aps-tile-pts">2</span>
+        <span class="aps-tile-range">30–39%</span>
+        <span class="aps-tile-label" style="color:#F97316;">Developing</span>
+      </div>
+      <div class="aps-tile t3" data-pts="3" data-range="40–49%" data-level="Foundation Level" data-color="#EAB308"
+           data-desc="Extended and foundation degree programmes at universities of technology begin to open. Many private institutions also become accessible."
+           data-progs="Extended Programmes,Foundation Year,Higher Certs">
+        <span class="aps-tile-pts">3</span>
+        <span class="aps-tile-range">40–49%</span>
+        <span class="aps-tile-label" style="color:#EAB308;">Foundation</span>
+      </div>
+      <div class="aps-tile t4" data-pts="4" data-range="50–59%" data-level="Entry Level" data-color="#84CC16"
+           data-desc="A solid range for many diploma and degree programmes at universities of technology. Education, arts, and social sciences degrees become available."
+           data-progs="B.Ed Programmes,Diploma Degrees,Social Sciences,Arts">
+        <span class="aps-tile-pts">4</span>
+        <span class="aps-tile-range">50–59%</span>
+        <span class="aps-tile-label" style="color:#84CC16;">Entry level</span>
+      </div>
+      <div class="aps-tile t5" data-pts="5" data-range="60–69%" data-level="Competitive" data-color="#22C55E"
+           data-desc="You're in a strong position. Commerce, IT, and many science programmes at traditional universities are within reach."
+           data-progs="BCom Degrees,BSc IT,Business,Accounting,Education">
+        <span class="aps-tile-pts">5</span>
+        <span class="aps-tile-range">60–69%</span>
+        <span class="aps-tile-label" style="color:#22C55E;">Competitive</span>
+      </div>
+      <div class="aps-tile t6" data-pts="6" data-range="70–79%" data-level="Strong" data-color="#10B981"
+           data-desc="Most degree programmes are now accessible. Engineering, law, and health sciences at multiple universities become realistic options."
+           data-progs="Engineering,Law,Health Sciences,Architecture,BSc">
+        <span class="aps-tile-pts">6</span>
+        <span class="aps-tile-range">70–79%</span>
+        <span class="aps-tile-label" style="color:#10B981;">Strong</span>
+      </div>
+      <div class="aps-tile t7" data-pts="7" data-range="80–89%" data-level="Excellent" data-color="#0EA5E9"
+           data-desc="Outstanding performance. Medicine, actuarial science, and top engineering programmes at UCT, Wits, and UP are within reach."
+           data-progs="MBChB Medicine,Actuarial Science,Chemical Engineering,Dentistry">
+        <span class="aps-tile-pts">7</span>
+        <span class="aps-tile-range">80–89%</span>
+        <span class="aps-tile-label" style="color:#0EA5E9;">Excellent</span>
+      </div>
+      <div class="aps-tile t8" data-pts="8" data-range="90–100%" data-level="Top Achiever" data-color="#6366F1"
+           data-desc="Top-achiever status. You qualify for any programme in South Africa. Pursue medicine, law, engineering, or whatever you're passionate about."
+           data-progs="Any Programme,Merit Bursaries,Top University Picks,Medicine,Law">
+        <span class="aps-tile-pts">8</span>
+        <span class="aps-tile-range">90–100%</span>
+        <span class="aps-tile-label" style="color:#6366F1;">Top achiever</span>
+      </div>
+    </div>
+
+    <!-- Reveal panel -->
+    <div class="aps-panel" id="apsPanel">
+      <div class="panel-score-block">
+        <div class="panel-pts-big" id="panelPts" style="color: var(--gold);">—</div>
+        <div class="panel-range" id="panelRange">Hover a tile</div>
+      </div>
+      <div class="panel-divider"></div>
+      <div class="panel-text">
+        <div class="panel-level" id="panelLevel" style="color: var(--gold);">—</div>
+        <p class="panel-desc" id="panelDesc">Hover any score band above to learn what it means and which programmes become available to you.</p>
+      </div>
+      <div class="panel-programmes" id="panelProgs"></div>
+    </div>
+
+    <div class="aps-hint">
+      <span class="aps-hint-icon">↑</span>
+      Hover a tile to explore what each score unlocks
+    </div>
+  </div>
+</section>
+
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-inner">
+      <div>
+        <h2 class="cta-h2">
+          Your future starts<br>
+          <em>with one mark sheet.</em>
+        </h2>
+        <p class="cta-sub">
+          Free forever. No account required. Just enter your marks and see
+          every door that's open to you — in under two minutes.
+        </p>
+        <div class="cta-trust">
+          <span class="trust-item"><i class="bi bi-check-circle-fill"></i> Free to use</span>
+          <span class="trust-item"><i class="bi bi-check-circle-fill"></i> All 26 SA universities</span>
+          <span class="trust-item"><i class="bi bi-check-circle-fill"></i> Instant results</span>
+          <span class="trust-item"><i class="bi bi-check-circle-fill"></i> No sign-up needed</span>
+        </div>
+      </div>
+      <div>
+        <a href="{% url 'calculator' %}" class="btn-dark">
+          <i class="bi bi-lightning-charge-fill"></i>
+          Calculate My APS Now
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<script>
+/* ── PARTICLE CANVAS ─────────────────────────────── */
+(function() {
+  const canvas = document.getElementById('hero-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width  = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+
+  function Particle() {
+    this.x = Math.random() * W;
+    this.y = H + Math.random() * 100;
+    this.r = Math.random() * 1.8 + .4;
+    this.speed = Math.random() * .5 + .2;
+    this.opacity = Math.random() * .25 + .05;
+    this.drift = (Math.random() - .5) * .3;
+  }
+
+  function init() {
+    resize();
+    particles = Array.from({ length: 55 }, () => new Particle());
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(function(p) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(245,166,35,${p.opacity})`;
+      ctx.fill();
+      p.y -= p.speed;
+      p.x += p.drift;
+      if (p.y < -10) {
+        p.y = H + 10;
+        p.x = Math.random() * W;
+      }
+    });
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  init();
+  draw();
+})();
+
+
+/* ── HERO CARD LOGO ──────────────────────────────── */
+(function() {
+  const logoBox = document.getElementById('heroCardLogo');
+  if (!logoBox) return;
+  const img = logoBox.querySelector('img');
+  const t = new Image();
+  t.onload  = function() { img.src = 'https://logo.clearbit.com/uct.ac.za'; };
+  t.onerror = function() { logoBox.classList.add('logo-err'); };
+  t.src = 'https://logo.clearbit.com/uct.ac.za';
+})();
+
+
+/* ── APS TILE EXPLORER ───────────────────────────── */
+(function() {
+  const tiles   = document.querySelectorAll('.aps-tile');
+  const panel   = document.getElementById('apsPanel');
+  const pPts    = document.getElementById('panelPts');
+  const pRange  = document.getElementById('panelRange');
+  const pLevel  = document.getElementById('panelLevel');
+  const pDesc   = document.getElementById('panelDesc');
+  const pProgs  = document.getElementById('panelProgs');
+
+  if (!tiles.length || !panel) return;
+
+  // Show panel with initial state
+  panel.classList.add('visible');
+
+  function activate(tile) {
+    tiles.forEach(function(t) { t.classList.remove('active'); });
+    tile.classList.add('active');
+
+    const pts   = tile.getAttribute('data-pts');
+    const range = tile.getAttribute('data-range');
+    const level = tile.getAttribute('data-level');
+    const color = tile.getAttribute('data-color');
+    const desc  = tile.getAttribute('data-desc');
+    const progs = (tile.getAttribute('data-progs') || '').split(',').filter(Boolean);
+
+    pPts.textContent   = pts + ' pts';
+    pPts.style.color   = color;
+    pRange.textContent = range + ' per subject';
+    pLevel.textContent = level;
+    pLevel.style.color = color;
+    pDesc.textContent  = desc;
+
+    pProgs.innerHTML = progs.map(function(p) {
+      return '<span class="prog-tag">' + p.trim() + '</span>';
+    }).join('');
+  }
+
+  // Activate tile 5 by default
+  activate(tiles[4]);
+
+  tiles.forEach(function(tile) {
+    tile.addEventListener('mouseenter', function() { activate(tile); });
+    tile.addEventListener('focus',      function() { activate(tile); });
+    tile.setAttribute('tabindex', '0');
+    tile.setAttribute('role', 'button');
+  });
+})();
+</script>
 
 {% endblock %}

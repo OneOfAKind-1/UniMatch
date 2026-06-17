@@ -1,149 +1,1102 @@
 {% extends 'admissions/base.html' %}
-
-{% block title %}Universities{% endblock %}
-
+{% block title %}Universities — UniMatch SA{% endblock %}
 {% block content %}
 
-<!-- ═══════════════════════════════════════════
-     PAGE HEADER
-═══════════════════════════════════════════ -->
-<section class="page-header">
-    <div class="container">
-        <div class="row justify-content-center text-center">
-            <div class="col-lg-7">
-                <div class="page-header-icon">
-                    <i class="bi bi-bank-fill"></i>
-                </div>
-                <h1 class="page-header-title">South African Universities</h1>
-                <p class="page-header-subtitle">
-                    Browse all {{ universities.count }} universities. Filter by province
-                    and explore faculties and courses offered.
-                </p>
-            </div>
-        </div>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600&family=DM+Mono:wght@400;500&display=swap');
+
+:root{
+  --ink:#06101F; --navy:#0B1628; --navy-soft:#1E2D4A;
+  --gold:#F5A623; --gold-light:#FFBA45; --gold-pale:#FFFBEB;
+  --parchment:#F5F2EB; --mist:#8EA0B8; --fog:#C8D6E8;
+  --white:#FFFFFF; --green:#22C55E;
+  --trad-color:#818CF8; --tech-color:#34D399; --comp-color:#FCD34D; --dist-color:#67E8F9;
+  --r-sm:8px; --r-md:12px; --r-lg:18px; --r-xl:24px;
+  --ff-display:'Playfair Display',Georgia,serif;
+  --ff-body:'DM Sans',system-ui,sans-serif;
+  --ff-mono:'DM Mono','Courier New',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;}
+body{font-family:var(--ff-body);margin:0;}
+
+/* ══════════════════════════════════════════════
+   HERO HEADER
+══════════════════════════════════════════════ */
+.hero{
+  background:var(--ink);
+  padding:64px 0 0;
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(245,166,35,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(245,166,35,.035) 1px,transparent 1px);
+  background-size:72px 72px;
+}
+/* Radial glow */
+.hero-glow{
+  position:absolute;left:50%;top:40%;
+  transform:translate(-50%,-50%);
+  width:800px;height:400px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(245,166,35,.07) 0%,transparent 65%);
+  pointer-events:none;
+}
+.hero-inner{position:relative;z-index:2;text-align:center;padding-bottom:0;}
+
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.22);
+  color:var(--gold);font-size:.65rem;font-weight:600;
+  letter-spacing:.12em;text-transform:uppercase;
+  padding:5px 14px;border-radius:50px;margin-bottom:22px;
+}
+.hero-eyebrow-dot{
+  width:5px;height:5px;border-radius:50%;background:var(--gold);
+  animation:blink 2.5s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+.hero-title{
+  font-family:var(--ff-display);
+  font-size:clamp(2.2rem,5vw,3.8rem);
+  font-weight:900;color:var(--white);
+  margin:0 0 16px;letter-spacing:-.035em;line-height:1.06;
+}
+.hero-title em{font-style:italic;color:var(--gold);}
+.hero-sub{
+  font-size:.95rem;color:var(--mist);
+  max-width:460px;margin:0 auto;line-height:1.78;
+}
+
+/* Type legend pills in header */
+.type-legend{
+  display:flex;justify-content:center;gap:8px;
+  flex-wrap:wrap;margin-top:24px;
+}
+.legend-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);
+  color:rgba(255,255,255,.55);
+  font-size:.65rem;font-weight:600;letter-spacing:.05em;
+  padding:5px 12px;border-radius:50px;
+}
+.legend-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+
+/* Stats strip */
+.stats-strip{
+  display:flex;justify-content:center;
+  border-top:1px solid rgba(255,255,255,.07);
+  margin-top:28px;
+}
+.stat-cell{
+  flex:1;max-width:150px;padding:16px 10px;
+  border-right:1px solid rgba(255,255,255,.06);
+  text-align:center;
+}
+.stat-cell:last-child{border-right:none;}
+.stat-n{
+  font-family:var(--ff-mono);font-size:1.6rem;font-weight:500;
+  color:var(--white);display:block;line-height:1;letter-spacing:-.03em;
+}
+.stat-l{
+  font-size:.58rem;color:var(--mist);
+  text-transform:uppercase;letter-spacing:.08em;
+  margin-top:4px;display:block;
+}
+
+/* ══════════════════════════════════════════════
+   STICKY SEARCH + FILTER BAR
+══════════════════════════════════════════════ */
+.filter-bar{
+  background:var(--white);
+  border-bottom:1px solid rgba(11,22,40,.08);
+  padding:12px 0;
+  position:sticky;top:0;z-index:200;
+  box-shadow:0 2px 12px rgba(11,22,40,.06);
+}
+.filter-inner{
+  display:flex;flex-wrap:wrap;gap:9px;align-items:center;
+}
+
+/* Search */
+.search-wrap{
+  display:flex;align-items:center;
+  border:1.5px solid #E2E8F0;border-radius:var(--r-md);
+  background:#FAFBFC;overflow:hidden;
+  flex:1;min-width:180px;max-width:300px;
+  transition:border-color .18s,box-shadow .18s;
+}
+.search-wrap:focus-within{
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(245,166,35,.1);
+}
+.search-icon-inner{padding:0 9px 0 12px;color:#94A3B8;font-size:13px;}
+.search-inp{
+  border:none;background:transparent;padding:9px 10px 9px 0;
+  font-size:.82rem;font-family:var(--ff-body);color:var(--navy);
+  width:100%;outline:none;
+}
+.search-inp::placeholder{color:#A8B5C8;}
+
+/* Province select */
+.prov-select{
+  border:1.5px solid #E2E8F0;border-radius:var(--r-md);
+  padding:8px 11px;font-size:.8rem;
+  font-family:var(--ff-body);color:var(--navy);
+  background:#FAFBFC;cursor:pointer;outline:none;
+  transition:border-color .18s;
+}
+.prov-select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,166,35,.1);}
+
+/* Type filter pills */
+.type-filters{display:flex;gap:5px;flex-wrap:wrap;}
+.tf-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  background:#F8FAFC;border:1.5px solid #E2E8F0;
+  color:#475569;font-size:.7rem;font-weight:600;
+  padding:5px 11px;border-radius:50px;cursor:pointer;
+  transition:all .18s;white-space:nowrap;font-family:var(--ff-body);
+  border-style:solid;
+}
+.tf-pill:hover{border-color:#94A3B8;background:#F1F5F9;}
+.tf-pill.active{background:var(--navy);border-color:var(--navy);color:var(--white);}
+.tf-pill-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+
+/* Sort */
+.sort-wrap{
+  display:flex;align-items:center;gap:6px;
+  margin-left:auto;
+}
+.sort-label{font-size:.65rem;color:#94A3B8;font-weight:600;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;}
+.sort-select{
+  border:1.5px solid #E2E8F0;border-radius:var(--r-md);
+  padding:6px 10px;font-size:.75rem;
+  font-family:var(--ff-body);color:var(--navy);
+  background:#FAFBFC;cursor:pointer;outline:none;
+}
+
+/* Results meta */
+.results-meta{
+  width:100%;display:flex;align-items:center;gap:8px;
+  padding-top:8px;border-top:1px solid #F3F4F6;
+  margin-top:2px;
+}
+.results-count{
+  font-family:var(--ff-mono);font-size:.68rem;color:var(--mist);
+}
+.active-filters{display:flex;gap:5px;flex-wrap:wrap;}
+.filter-tag{
+  display:inline-flex;align-items:center;gap:4px;
+  background:#EEF2FF;color:#4338CA;
+  font-size:.62rem;font-weight:600;
+  padding:2px 8px;border-radius:50px;
+}
+.clear-all{
+  margin-left:auto;
+  display:inline-flex;align-items:center;gap:4px;
+  background:transparent;border:1px solid #E2E8F0;
+  color:#94A3B8;font-size:.65rem;font-weight:600;
+  padding:3px 9px;border-radius:50px;cursor:pointer;
+  text-decoration:none;font-family:var(--ff-body);
+  transition:all .15s;
+}
+.clear-all:hover{border-color:#94A3B8;color:var(--navy);}
+
+/* ══════════════════════════════════════════════
+   BODY — PROVINCE SECTIONS
+══════════════════════════════════════════════ */
+.unis-body{background:var(--parchment);padding:36px 0 80px;}
+
+.province-group{margin-bottom:44px;}
+.province-group[data-visible="false"]{display:none;}
+
+.province-header{
+  display:flex;align-items:center;gap:12px;
+  margin-bottom:18px;
+  padding-bottom:12px;
+  border-bottom:1px solid rgba(11,22,40,.09);
+}
+.prov-color-bar{
+  width:4px;height:22px;border-radius:2px;flex-shrink:0;
+}
+.prov-name{
+  font-family:var(--ff-display);font-size:1.05rem;
+  font-weight:700;color:var(--navy);margin:0;
+}
+.prov-count-badge{
+  font-family:var(--ff-mono);font-size:.62rem;color:var(--mist);
+  margin-left:6px;
+}
+
+/* ══════════════════════════════════════════════
+   UNI CARD
+══════════════════════════════════════════════ */
+.uni-card{
+  background:var(--white);
+  border:1px solid rgba(11,22,40,.08);
+  border-radius:var(--r-xl);overflow:hidden;
+  display:flex;flex-direction:column;height:100%;
+  transition:box-shadow .28s,transform .28s;
+  position:relative;
+}
+.uni-card:hover{
+  box-shadow:0 22px 60px rgba(11,22,40,.13);
+  transform:translateY(-5px);
+}
+
+/* Card dark top */
+.card-top{
+  padding:16px 18px 28px;
+  position:relative;overflow:hidden;
+}
+.card-top::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(245,166,35,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(245,166,35,.06) 1px,transparent 1px);
+  background-size:18px 18px;
+}
+/* Province color bleeds into top */
+.card-top-inner{
+  position:relative;z-index:1;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+}
+
+/* Logo */
+.uni-logo{
+  width:52px;height:52px;border-radius:12px;
+  background:var(--white);
+  border:2px solid rgba(255,255,255,.95);
+  box-shadow:0 4px 16px rgba(0,0,0,.22);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;overflow:hidden;
+}
+.uni-logo img{width:36px;height:36px;object-fit:contain;display:block;}
+.uni-logo .ini{
+  font-family:var(--ff-display);font-size:.82rem;font-weight:900;
+  color:var(--navy);line-height:1;text-align:center;display:none;
+}
+.uni-logo.err img{display:none;}
+.uni-logo.err .ini{display:block;}
+
+/* Province pill */
+.prov-pill{
+  background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.15);
+  color:rgba(255,255,255,.72);
+  font-size:.58rem;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;
+  padding:3px 9px;border-radius:50px;
+  white-space:nowrap;flex-shrink:0;
+}
+
+/* Type ribbon at bottom of card-top */
+.type-ribbon{
+  position:absolute;bottom:0;left:0;right:0;
+  padding:5px 16px;
+  font-size:.58rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  display:flex;align-items:center;gap:5px;
+  z-index:2;
+}
+.tr-trad{background:rgba(99,102,241,.22);color:#C7D2FE;}
+.tr-tech{background:rgba(16,185,129,.18);color:#A7F3D0;}
+.tr-comp{background:rgba(245,166,35,.18);color:#FDE68A;}
+.tr-dist{background:rgba(14,165,233,.18);color:#BAE6FD;}
+
+/* Card body */
+.card-body{padding:16px 18px;flex:1;}
+.uni-name{
+  font-family:var(--ff-display);font-size:.96rem;
+  font-weight:700;color:var(--navy);
+  margin:0 0 5px;line-height:1.25;
+}
+.uni-abbr{
+  font-family:var(--ff-mono);font-size:.6rem;font-weight:500;
+  background:#EEF2FF;color:#4338CA;
+  padding:2px 7px;border-radius:50px;margin-bottom:9px;
+  display:inline-block;
+}
+.uni-tagline{
+  font-size:.75rem;color:#637189;
+  line-height:1.55;margin:0 0 10px;
+  display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden;
+}
+
+/* Meta chips */
+.meta-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px;}
+.meta-chip{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:.65rem;color:#94A3B8;
+}
+.meta-chip i{font-size:10px;color:var(--gold);}
+
+/* APS range chip */
+.aps-range-chip{
+  display:inline-flex;align-items:center;gap:5px;
+  background:#F0FDF4;border:1px solid #BBF7D0;
+  color:#15803D;font-family:var(--ff-mono);
+  font-size:.62rem;font-weight:500;
+  padding:3px 9px;border-radius:50px;margin-bottom:10px;
+}
+
+/* Faculty pills */
+.fac-pills{display:flex;flex-wrap:wrap;gap:4px;}
+.fac-pill{
+  background:#F8FAFC;border:1px solid #E8ECF0;
+  color:#475569;font-size:.62rem;font-weight:500;
+  padding:2px 7px;border-radius:50px;
+}
+.fac-more{background:#FEF9C3;border-color:#FDE68A;color:#92400E;}
+
+/* Card footer */
+.card-foot{
+  padding:12px 18px;
+  border-top:1px solid #F3F4F6;
+  display:flex;flex-direction:column;gap:6px;
+}
+.btn-primary{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  background:var(--gold);color:var(--navy);font-weight:700;
+  font-size:.78rem;padding:10px 14px;border-radius:50px;
+  border:none;text-decoration:none;
+  transition:background .2s,transform .15s;
+  font-family:var(--ff-body);cursor:pointer;
+}
+.btn-primary:hover{background:var(--gold-light);transform:translateY(-1px);}
+.btn-outline{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  background:transparent;border:1.5px solid #E2E8F0;color:#64748B;
+  font-size:.72rem;font-weight:500;padding:7px 12px;border-radius:50px;
+  text-decoration:none;transition:border-color .18s,color .18s;
+  font-family:var(--ff-body);
+}
+.btn-outline:hover{border-color:#94A3B8;color:var(--navy);}
+
+/* ══════════════════════════════════════════════
+   EMPTY / NO RESULTS
+══════════════════════════════════════════════ */
+.no-results{
+  text-align:center;padding:64px 24px;
+  background:var(--white);border-radius:var(--r-xl);
+  border:1px solid rgba(11,22,40,.06);
+  display:none;
+}
+.no-results.show{display:block;}
+
+/* ══════════════════════════════════════════════
+   BOTTOM CTA
+══════════════════════════════════════════════ */
+.bottom-cta{
+  background:var(--gold);padding:64px 0;
+}
+.cta-row{
+  display:flex;align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;gap:28px;
+}
+.cta-text .cta-h{
+  font-family:var(--ff-display);
+  font-size:clamp(1.6rem,3.5vw,2.4rem);
+  font-weight:900;color:var(--navy);
+  margin:0 0 8px;letter-spacing:-.025em;line-height:1.1;
+}
+.cta-text .cta-h em{font-style:italic;opacity:.5;}
+.cta-text p{font-size:.88rem;color:rgba(11,22,40,.5);margin:0;}
+.btn-dark{
+  display:inline-flex;align-items:center;gap:9px;
+  background:var(--navy);color:var(--gold);font-weight:700;
+  font-size:.92rem;padding:15px 32px;border-radius:50px;
+  text-decoration:none;white-space:nowrap;
+  box-shadow:0 5px 22px rgba(11,22,40,.28);
+  transition:background .2s,transform .15s;font-family:var(--ff-body);
+}
+.btn-dark:hover{background:var(--ink);color:var(--gold);transform:translateY(-2px);}
+
+/* ══════════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════════ */
+@media(max-width:991px){
+  .stats-strip{flex-wrap:wrap;}
+  .stat-cell{min-width:80px;}
+}
+@media(max-width:767px){
+  .filter-inner{flex-direction:column;align-items:stretch;}
+  .search-wrap{max-width:100%;}
+  .sort-wrap{margin-left:0;}
+  .cta-row{flex-direction:column;}
+  .btn-dark{width:100%;justify-content:center;}
+}
+</style>
+
+<!-- ══════════════════════════════════════════════
+     HERO
+══════════════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="container hero-inner">
+
+    <div class="hero-eyebrow">
+      <span class="hero-eyebrow-dot"></span>
+      South Africa · 26 Public Universities
     </div>
+
+    <h1 class="hero-title">
+      Every University.<br><em>One Place.</em>
+    </h1>
+    <p class="hero-sub">
+      Browse all 26 public South African universities — traditional, comprehensive,
+      and universities of technology — across all 9 provinces.
+    </p>
+
+    <!-- Type legend -->
+    <div class="type-legend">
+      <span class="legend-pill">
+        <span class="legend-dot" style="background:#818CF8;"></span>
+        Traditional University
+      </span>
+      <span class="legend-pill">
+        <span class="legend-dot" style="background:#34D399;"></span>
+        University of Technology
+      </span>
+      <span class="legend-pill">
+        <span class="legend-dot" style="background:#FCD34D;"></span>
+        Comprehensive University
+      </span>
+      <span class="legend-pill">
+        <span class="legend-dot" style="background:#67E8F9;"></span>
+        Distance / Specialist
+      </span>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-strip">
+      <div class="stat-cell"><span class="stat-n">26</span><span class="stat-l">Universities</span></div>
+      <div class="stat-cell"><span class="stat-n">9</span><span class="stat-l">Provinces</span></div>
+      <div class="stat-cell"><span class="stat-n">11</span><span class="stat-l">Traditional</span></div>
+      <div class="stat-cell"><span class="stat-n">9</span><span class="stat-l">Technology</span></div>
+      <div class="stat-cell"><span class="stat-n">6</span><span class="stat-l">Comprehensive</span></div>
+      <div class="stat-cell"><span class="stat-n">800+</span><span class="stat-l">Programmes</span></div>
+    </div>
+
+  </div>
 </section>
 
-<!-- ═══════════════════════════════════════════
-     FILTER BAR
-═══════════════════════════════════════════ -->
-<section class="filter-bar py-3">
-    <div class="container">
-        <form method="GET" action="{% url 'universities' %}" class="d-flex flex-wrap gap-3 align-items-center">
-            <label class="fw-semibold text-muted me-1">
-                <i class="bi bi-funnel me-1"></i> Filter by Province:
-            </label>
-            <select name="province" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
-                <option value="">All Provinces</option>
-                {% for code, name in province_choices %}
-                <option value="{{ code }}" {% if province_filter == code %}selected{% endif %}>
-                    {{ name }}
-                </option>
-                {% endfor %}
-            </select>
-            {% if province_filter %}
-            <a href="{% url 'universities' %}" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-x-circle me-1"></i> Clear Filter
-            </a>
-            {% endif %}
-        </form>
+<!-- ══════════════════════════════════════════════
+     STICKY FILTER BAR
+══════════════════════════════════════════════ -->
+<div class="filter-bar" id="filterBar">
+  <div class="container">
+    <div class="filter-inner">
+
+      <!-- Search -->
+      <div class="search-wrap">
+        <span class="search-icon-inner"><i class="bi bi-search"></i></span>
+        <input class="search-inp" id="uniSearch" type="text"
+               placeholder="Search by name or abbreviation…" autocomplete="off">
+      </div>
+
+      <!-- Province -->
+      <select class="prov-select" id="provFilter">
+        <option value="">All Provinces</option>
+        <option value="eastern-cape">Eastern Cape</option>
+        <option value="free-state">Free State</option>
+        <option value="gauteng">Gauteng</option>
+        <option value="kwazulu-natal">KwaZulu-Natal</option>
+        <option value="limpopo">Limpopo</option>
+        <option value="mpumalanga">Mpumalanga</option>
+        <option value="north-west">North West</option>
+        <option value="northern-cape">Northern Cape</option>
+        <option value="western-cape">Western Cape</option>
+      </select>
+
+      <!-- Type -->
+      <div class="type-filters">
+        <button class="tf-pill active" data-type="">
+          <span class="tf-pill-dot" style="background:#94A3B8;"></span>All
+        </button>
+        <button class="tf-pill" data-type="traditional">
+          <span class="tf-pill-dot" style="background:#818CF8;"></span>Traditional
+        </button>
+        <button class="tf-pill" data-type="technology">
+          <span class="tf-pill-dot" style="background:#34D399;"></span>Technology
+        </button>
+        <button class="tf-pill" data-type="comprehensive">
+          <span class="tf-pill-dot" style="background:#FCD34D;"></span>Comprehensive
+        </button>
+        <button class="tf-pill" data-type="distance">
+          <span class="tf-pill-dot" style="background:#67E8F9;"></span>Distance
+        </button>
+      </div>
+
+      <!-- Sort -->
+      <div class="sort-wrap">
+        <span class="sort-label">Sort</span>
+        <select class="sort-select" id="sortSelect">
+          <option value="name">Name A–Z</option>
+          <option value="province">Province</option>
+          <option value="aps-low">APS: Low first</option>
+          <option value="aps-high">APS: High first</option>
+        </select>
+      </div>
+
+      <!-- Results meta row -->
+      <div class="results-meta">
+        <span class="results-count" id="resultsCount">26 universities</span>
+        <div class="active-filters" id="activeFilters"></div>
+        <a href="#" class="clear-all" id="clearAll" style="display:none;">
+          <i class="bi bi-x-circle"></i> Clear all
+        </a>
+      </div>
+
     </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     UNIVERSITIES BODY — rendered by JS
+══════════════════════════════════════════════ -->
+<section class="unis-body" id="unisBody">
+  <div class="container">
+    <div id="uniGrid"></div>
+    <div class="no-results" id="noResults">
+      <i class="bi bi-search" style="font-size:2.5rem;color:#CBD5E1;display:block;margin-bottom:14px;"></i>
+      <h5 style="font-family:var(--ff-display);font-size:1.1rem;color:var(--navy);margin-bottom:8px;">No universities found</h5>
+      <p style="font-size:.85rem;color:#64748B;">Try a different search term or clear your filters.</p>
+      <button onclick="clearAllFilters()" style="margin-top:16px;background:var(--gold);color:var(--navy);font-weight:700;font-size:.82rem;padding:10px 22px;border-radius:50px;border:none;cursor:pointer;font-family:var(--ff-body);">
+        Clear Filters
+      </button>
+    </div>
+  </div>
 </section>
 
-<!-- ═══════════════════════════════════════════
-     UNIVERSITIES GRID
-═══════════════════════════════════════════ -->
-<section class="section-light py-5">
-    <div class="container">
-        {% if universities %}
-        <div class="row g-4">
-            {% for uni in universities %}
-            <div class="col-md-6 col-lg-4">
-                <div class="uni-browse-card h-100">
-                    <!-- Card Header with province badge -->
-                    <div class="uni-browse-header">
-                        <div class="uni-logo-placeholder">
-                            <i class="bi bi-bank-fill"></i>
-                        </div>
-                        <span class="province-badge">{{ uni.get_province_display }}</span>
-                    </div>
-
-                    <!-- Card Body -->
-                    <div class="uni-browse-body">
-                        <h5 class="uni-browse-name">{{ uni.name }}</h5>
-                        {% if uni.abbreviation %}
-                        <span class="uni-abbrev-badge">{{ uni.abbreviation }}</span>
-                        {% endif %}
-                        {% if uni.description %}
-                        <p class="uni-browse-desc text-muted small mt-2">{{ uni.description }}</p>
-                        {% endif %}
-
-                        <!-- Faculty count -->
-                        <div class="uni-meta mt-3">
-                            <span class="uni-meta-item">
-                                <i class="bi bi-diagram-3 me-1"></i>
-                                {{ uni.faculties.count }} {% if uni.faculties.count == 1 %}Faculty{% else %}Faculties{% endif %}
-                            </span>
-                        </div>
-
-                        <!-- Faculties preview -->
-                        <div class="faculty-pills mt-2">
-                            {% for faculty in uni.faculties.all|slice:":3" %}
-                            <span class="faculty-pill">{{ faculty.name }}</span>
-                            {% endfor %}
-                            {% if uni.faculties.count > 3 %}
-                            <span class="faculty-pill faculty-pill-more">
-                                +{{ uni.faculties.count|add:"-3" }} more
-                            </span>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <!-- Card Footer -->
-                    <div class="uni-browse-footer">
-                        <a href="{% url 'university_detail' uni.pk %}" class="btn btn-cta btn-sm w-100">
-                            <i class="bi bi-arrow-right-circle me-1"></i> View Courses
-                        </a>
-                        {% if uni.website %}
-                        <a href="{{ uni.website }}" target="_blank" rel="noopener"
-                           class="btn btn-outline-secondary btn-sm w-100 mt-2">
-                            <i class="bi bi-globe me-1"></i> Official Website
-                        </a>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-
-        {% else %}
-        <!-- Empty State -->
-        <div class="empty-state">
-            <i class="bi bi-building empty-icon"></i>
-            <h5>No universities found</h5>
-            <p class="text-muted">
-                {% if province_filter %}
-                    No universities found in that province. Try a different filter.
-                {% else %}
-                    No universities have been added yet. Check back soon!
-                {% endif %}
-            </p>
-            {% if province_filter %}
-            <a href="{% url 'universities' %}" class="btn btn-outline-primary">
-                <i class="bi bi-arrow-left me-1"></i> Show All
-            </a>
-            {% endif %}
-        </div>
-        {% endif %}
-
-        <!-- CTA at bottom -->
-        <div class="text-center mt-5">
-            <p class="text-muted">Want to see which universities you qualify for?</p>
-            <a href="{% url 'calculator' %}" class="btn btn-cta btn-lg px-5">
-                <i class="bi bi-calculator me-2"></i> Calculate My APS
-            </a>
-        </div>
+<!-- ══════════════════════════════════════════════
+     BOTTOM CTA
+══════════════════════════════════════════════ -->
+<section class="bottom-cta">
+  <div class="container">
+    <div class="cta-row">
+      <div class="cta-text">
+        <h2 class="cta-h">Know which ones <em>you qualify for?</em></h2>
+        <p>Enter your Grade 12 marks and see every match in under 2 minutes.</p>
+      </div>
+      <a href="{% url 'calculator' %}" class="btn-dark">
+        <i class="bi bi-lightning-charge-fill"></i>
+        Calculate My APS Now
+      </a>
     </div>
+  </div>
 </section>
+
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   COMPLETE DATABASE — ALL 26 PUBLIC SA UNIVERSITIES
+   Each entry: id, name, abbr, type, province, provSlug, domain,
+               tagline, faculties[], minAps, maxAps, website, founded
+══════════════════════════════════════════════════════════════ */
+const UNIS = [
+  /* ── GAUTENG (8) ──────────────────────────────────── */
+  {
+    id:'up', name:'University of Pretoria', abbr:'UP',
+    type:'traditional', province:'Gauteng', provSlug:'gauteng',
+    domain:'up.ac.za', website:'https://www.up.ac.za',
+    tagline:'One of Africa\'s top research universities with over 55 000 students.',
+    faculties:['Engineering','Health Sciences','Law','Natural & Agricultural Sciences','Humanities'],
+    minAps:28, maxAps:44, founded:1908,
+    provColor:'#6366F1',
+  },
+  {
+    id:'wits', name:'University of the Witwatersrand', abbr:'WITS',
+    type:'traditional', province:'Gauteng', provSlug:'gauteng',
+    domain:'wits.ac.za', website:'https://www.wits.ac.za',
+    tagline:'A world-class research university in the heart of Johannesburg.',
+    faculties:['Commerce','Engineering','Health Sciences','Humanities','Science'],
+    minAps:30, maxAps:48, founded:1922,
+    provColor:'#6366F1',
+  },
+  {
+    id:'uj', name:'University of Johannesburg', abbr:'UJ',
+    type:'comprehensive', province:'Gauteng', provSlug:'gauteng',
+    domain:'uj.ac.za', website:'https://www.uj.ac.za',
+    tagline:'A dynamic comprehensive university focused on innovation and impact.',
+    faculties:['Art, Design & Architecture','Business & Economics','Engineering','Education','Science'],
+    minAps:20, maxAps:42, founded:2005,
+    provColor:'#6366F1',
+  },
+  {
+    id:'unisa', name:'University of South Africa', abbr:'UNISA',
+    type:'distance', province:'Gauteng', provSlug:'gauteng',
+    domain:'unisa.ac.za', website:'https://www.unisa.ac.za',
+    tagline:'The largest distance-learning university in Africa with 400 000+ students.',
+    faculties:['Accounting Sciences','Economic & Management Sciences','Education','Humanities','Law','Science'],
+    minAps:20, maxAps:36, founded:1873,
+    provColor:'#6366F1',
+  },
+  {
+    id:'tut', name:'Tshwane University of Technology', abbr:'TUT',
+    type:'technology', province:'Gauteng', provSlug:'gauteng',
+    domain:'tut.ac.za', website:'https://www.tut.ac.za',
+    tagline:'One of the largest residential universities of technology in Africa.',
+    faculties:['Engineering','ICT','Arts & Design','Management Sciences','Science'],
+    minAps:18, maxAps:36, founded:2004,
+    provColor:'#6366F1',
+  },
+  {
+    id:'vut', name:'Vaal University of Technology', abbr:'VUT',
+    type:'technology', province:'Gauteng', provSlug:'gauteng',
+    domain:'vut.ac.za', website:'https://www.vut.ac.za',
+    tagline:'Serving the Vaal Triangle region with applied and technical education.',
+    faculties:['Applied & Computer Sciences','Engineering','Human Sciences','Management Sciences'],
+    minAps:16, maxAps:30, founded:2004,
+    provColor:'#6366F1',
+  },
+  {
+    id:'smu', name:'Sefako Makgatho Health Sciences University', abbr:'SMU',
+    type:'traditional', province:'Gauteng', provSlug:'gauteng',
+    domain:'smu.ac.za', website:'https://www.smu.ac.za',
+    tagline:'A specialist health sciences university in Ga-Rankuwa, Pretoria.',
+    faculties:['Medicine','Dentistry','Pharmacy','Health Care Sciences','Science & Technology'],
+    minAps:30, maxAps:48, founded:2015,
+    provColor:'#6366F1',
+  },
+  /* ── WESTERN CAPE (4) ─────────────────────────────── */
+  {
+    id:'uct', name:'University of Cape Town', abbr:'UCT',
+    type:'traditional', province:'Western Cape', provSlug:'western-cape',
+    domain:'uct.ac.za', website:'https://www.uct.ac.za',
+    tagline:'Africa\'s leading research university and consistently ranked #1 in Africa.',
+    faculties:['Commerce','Engineering','Health Sciences','Humanities','Law','Science'],
+    minAps:30, maxAps:48, founded:1829,
+    provColor:'#0EA5E9',
+  },
+  {
+    id:'su', name:'Stellenbosch University', abbr:'SU',
+    type:'traditional', province:'Western Cape', provSlug:'western-cape',
+    domain:'sun.ac.za', website:'https://www.sun.ac.za',
+    tagline:'A world-class university in the heart of the Winelands.',
+    faculties:['AgriSciences','Arts & Social Sciences','Economic & Management Sciences','Education','Engineering','Law','Medicine','Science','Theology'],
+    minAps:28, maxAps:46, founded:1918,
+    provColor:'#0EA5E9',
+  },
+  {
+    id:'uwc', name:'University of the Western Cape', abbr:'UWC',
+    type:'comprehensive', province:'Western Cape', provSlug:'western-cape',
+    domain:'uwc.ac.za', website:'https://www.uwc.ac.za',
+    tagline:'A historically significant university known for social justice and access.',
+    faculties:['Arts','Community & Health Sciences','Dentistry','Education','Law','Natural Sciences','Economic & Management Sciences'],
+    minAps:22, maxAps:38, founded:1960,
+    provColor:'#0EA5E9',
+  },
+  {
+    id:'cput', name:'Cape Peninsula University of Technology', abbr:'CPUT',
+    type:'technology', province:'Western Cape', provSlug:'western-cape',
+    domain:'cput.ac.za', website:'https://www.cput.ac.za',
+    tagline:'The only university of technology in the Western Cape province.',
+    faculties:['Applied Sciences','Business & Management','Education','Engineering','Informatics & Design','Health & Wellness Sciences'],
+    minAps:16, maxAps:32, founded:2005,
+    provColor:'#0EA5E9',
+  },
+  /* ── KWAZULU-NATAL (4) ────────────────────────────── */
+  {
+    id:'ukzn', name:'University of KwaZulu-Natal', abbr:'UKZN',
+    type:'traditional', province:'KwaZulu-Natal', provSlug:'kwazulu-natal',
+    domain:'ukzn.ac.za', website:'https://www.ukzn.ac.za',
+    tagline:'A premier university rooted in Durban and Pietermaritzburg campuses.',
+    faculties:['Agriculture','Engineering','Health Sciences','Humanities','Law','Management Studies','Science & Agriculture'],
+    minAps:26, maxAps:44, founded:2004,
+    provColor:'#22C55E',
+  },
+  {
+    id:'dut', name:'Durban University of Technology', abbr:'DUT',
+    type:'technology', province:'KwaZulu-Natal', provSlug:'kwazulu-natal',
+    domain:'dut.ac.za', website:'https://www.dut.ac.za',
+    tagline:'Shaping futures through applied technology education in Durban.',
+    faculties:['Accounting & Informatics','Applied Sciences','Arts & Design','Engineering','Health Sciences','Management Sciences'],
+    minAps:16, maxAps:32, founded:2002,
+    provColor:'#22C55E',
+  },
+  {
+    id:'mut', name:'Mangosuthu University of Technology', abbr:'MUT',
+    type:'technology', province:'KwaZulu-Natal', provSlug:'kwazulu-natal',
+    domain:'mut.ac.za', website:'https://www.mut.ac.za',
+    tagline:'A university of technology in Umlazi serving southern KZN communities.',
+    faculties:['Engineering','Management Sciences','Natural Sciences'],
+    minAps:14, maxAps:28, founded:1979,
+    provColor:'#22C55E',
+  },
+  {
+    id:'unizulu', name:'University of Zululand', abbr:'UNIZULU',
+    type:'traditional', province:'KwaZulu-Natal', provSlug:'kwazulu-natal',
+    domain:'unizulu.ac.za', website:'https://www.unizulu.ac.za',
+    tagline:'A comprehensive teaching and research university in Richards Bay.',
+    faculties:['Arts','Commerce','Education','Science & Agriculture','Law'],
+    minAps:20, maxAps:34, founded:1960,
+    provColor:'#22C55E',
+  },
+  /* ── EASTERN CAPE (4) ─────────────────────────────── */
+  {
+    id:'nmu', name:'Nelson Mandela University', abbr:'NMU',
+    type:'comprehensive', province:'Eastern Cape', provSlug:'eastern-cape',
+    domain:'mandela.ac.za', website:'https://www.mandela.ac.za',
+    tagline:'Named after South Africa\'s greatest statesman, based in Gqeberha.',
+    faculties:['Arts','Business & Economic Sciences','Education','Engineering','Health Sciences','Law','Science'],
+    minAps:22, maxAps:40, founded:2005,
+    provColor:'#F97316',
+  },
+  {
+    id:'ru', name:'Rhodes University', abbr:'RU',
+    type:'traditional', province:'Eastern Cape', provSlug:'eastern-cape',
+    domain:'ru.ac.za', website:'https://www.ru.ac.za',
+    tagline:'A small, intimate research university in Makhanda with a strong academic tradition.',
+    faculties:['Commerce','Education','Humanities','Law','Pharmacy','Science'],
+    minAps:26, maxAps:42, founded:1904,
+    provColor:'#F97316',
+  },
+  {
+    id:'ufh', name:'University of Fort Hare', abbr:'UFH',
+    type:'traditional', province:'Eastern Cape', provSlug:'eastern-cape',
+    domain:'ufh.ac.za', website:'https://www.ufh.ac.za',
+    tagline:'One of Africa\'s oldest historically black universities, alma mater of Nelson Mandela.',
+    faculties:['Education','Law','Management & Commerce','Science & Agriculture','Social Sciences & Humanities'],
+    minAps:20, maxAps:34, founded:1916,
+    provColor:'#F97316',
+  },
+  {
+    id:'wsu', name:'Walter Sisulu University', abbr:'WSU',
+    type:'comprehensive', province:'Eastern Cape', provSlug:'eastern-cape',
+    domain:'wsu.ac.za', website:'https://www.wsu.ac.za',
+    tagline:'A comprehensive university serving the Eastern Cape and OR Tambo regions.',
+    faculties:['Business','Education','Health Sciences','Natural Sciences','Engineering & Technology'],
+    minAps:16, maxAps:30, founded:2005,
+    provColor:'#F97316',
+  },
+  /* ── FREE STATE (2) ───────────────────────────────── */
+  {
+    id:'ufs', name:'University of the Free State', abbr:'UFS',
+    type:'traditional', province:'Free State', provSlug:'free-state',
+    domain:'ufs.ac.za', website:'https://www.ufs.ac.za',
+    tagline:'A leading research university in Bloemfontein with three campuses.',
+    faculties:['Economic & Management Sciences','Education','Health Sciences','Humanities','Law','Natural & Agricultural Sciences','Theology & Religion'],
+    minAps:24, maxAps:42, founded:1904,
+    provColor:'#EAB308',
+  },
+  {
+    id:'cut', name:'Central University of Technology', abbr:'CUT',
+    type:'technology', province:'Free State', provSlug:'free-state',
+    domain:'cut.ac.za', website:'https://www.cut.ac.za',
+    tagline:'Advancing applied technological education in Bloemfontein.',
+    faculties:['Engineering & Information Technology','Health & Environmental Sciences','Humanities','Management Sciences'],
+    minAps:16, maxAps:30, founded:2004,
+    provColor:'#EAB308',
+  },
+  /* ── LIMPOPO (2) ──────────────────────────────────── */
+  {
+    id:'ul', name:'University of Limpopo', abbr:'UL',
+    type:'traditional', province:'Limpopo', provSlug:'limpopo',
+    domain:'ul.ac.za', website:'https://www.ul.ac.za',
+    tagline:'The flagship university of Limpopo province, based in Polokwane.',
+    faculties:['Health Sciences','Humanities','Management & Law','Science & Agriculture'],
+    minAps:20, maxAps:36, founded:2005,
+    provColor:'#A855F7',
+  },
+  {
+    id:'univen', name:'University of Venda', abbr:'UNIVEN',
+    type:'traditional', province:'Limpopo', provSlug:'limpopo',
+    domain:'univen.ac.za', website:'https://www.univen.ac.za',
+    tagline:'Serving the Vhembe district and broader Limpopo region.',
+    faculties:['Education','Environmental Sciences','Health Sciences','Humanities','Law','Management Sciences','Mathematics & Natural Sciences'],
+    minAps:18, maxAps:32, founded:1982,
+    provColor:'#A855F7',
+  },
+  /* ── NORTH WEST (1) ───────────────────────────────── */
+  {
+    id:'nwu', name:'North-West University', abbr:'NWU',
+    type:'traditional', province:'North West', provSlug:'north-west',
+    domain:'nwu.ac.za', website:'https://www.nwu.ac.za',
+    tagline:'A multi-campus university across Mahikeng, Potchefstroom, and Vanderbijlpark.',
+    faculties:['Economic & Management Sciences','Education','Engineering','Health Sciences','Humanities','Law','Natural Sciences','Theology'],
+    minAps:22, maxAps:40, founded:2004,
+    provColor:'#EC4899',
+  },
+  /* ── MPUMALANGA (1) ───────────────────────────────── */
+  {
+    id:'ump', name:'University of Mpumalanga', abbr:'UMP',
+    type:'traditional', province:'Mpumalanga', provSlug:'mpumalanga',
+    domain:'ump.ac.za', website:'https://www.ump.ac.za',
+    tagline:'One of South Africa\'s newest universities, established in Mbombela.',
+    faculties:['Agriculture & Nature Conservation','Education','Hospitality & Tourism Management'],
+    minAps:18, maxAps:32, founded:2014,
+    provColor:'#14B8A6',
+  },
+  /* ── NORTHERN CAPE (1) ────────────────────────────── */
+  {
+    id:'spu', name:'Sol Plaatje University', abbr:'SPU',
+    type:'traditional', province:'Northern Cape', provSlug:'northern-cape',
+    domain:'spu.ac.za', website:'https://www.spu.ac.za',
+    tagline:'The only university in the Northern Cape, established in Kimberley.',
+    faculties:['Education','Humanities','Natural & Applied Sciences'],
+    minAps:18, maxAps:32, founded:2014,
+    provColor:'#F59E0B',
+  },
+];
+
+/* ── PROVINCE ORDER ──────────────────────────────────────── */
+const PROVINCE_ORDER = [
+  'Gauteng','Western Cape','KwaZulu-Natal','Eastern Cape',
+  'Free State','Limpopo','North West','Mpumalanga','Northern Cape'
+];
+
+/* ── TYPE CONFIG ─────────────────────────────────────────── */
+const TYPE_CONFIG = {
+  traditional:  { label:'Traditional University',   color:'#818CF8', bg:'rgba(99,102,241,.22)',   cls:'tr-trad' },
+  technology:   { label:'University of Technology', color:'#34D399', bg:'rgba(16,185,129,.18)',   cls:'tr-tech' },
+  comprehensive:{ label:'Comprehensive University', color:'#FCD34D', bg:'rgba(245,166,35,.18)',   cls:'tr-comp' },
+  distance:     { label:'Distance / Specialist',    color:'#67E8F9', bg:'rgba(14,165,233,.18)',   cls:'tr-dist' },
+};
+
+/* ── STATE ───────────────────────────────────────────────── */
+let activeSearch = '';
+let activeProvince = '';
+let activeType = '';
+let activeSort = 'name';
+
+/* ── LOGO LOADER ─────────────────────────────────────────── */
+function tryLoad(img, url){
+  return new Promise(resolve=>{
+    const t=new Image();
+    t.onload=()=>{img.src=url;resolve(true);};
+    t.onerror=()=>resolve(false);
+    t.src=url;
+  });
+}
+async function loadLogo(box, domain){
+  const img=box.querySelector('img');
+  if(!img||!domain){box.classList.add('err');return;}
+  if(await tryLoad(img,`https://logo.clearbit.com/${domain}`)) return;
+  if(await tryLoad(img,`https://www.google.com/s2/favicons?domain=${domain}&sz=64`)) return;
+  box.classList.add('err');
+}
+
+/* ── CARD BUILDER ────────────────────────────────────────── */
+function buildCard(uni){
+  const tc = TYPE_CONFIG[uni.type] || TYPE_CONFIG.traditional;
+  const facCount = uni.faculties.length;
+  const facSlice = uni.faculties.slice(0,3);
+  const facMore = facCount > 3 ? facCount - 3 : 0;
+  const facPills = facSlice.map(f=>`<span class="fac-pill">${f}</span>`).join('');
+  const morePill = facMore ? `<span class="fac-pill fac-more">+${facMore} more</span>` : '';
+
+  return `
+  <div class="col-md-6 col-lg-4 uni-card-col mb-4"
+       data-id="${uni.id}"
+       data-name="${uni.name.toLowerCase()} ${uni.abbr.toLowerCase()}"
+       data-province="${uni.provSlug}"
+       data-type="${uni.type}"
+       data-min-aps="${uni.minAps}">
+    <div class="uni-card h-100">
+      <div class="card-top" style="background:${uni.provColor}22;">
+        <div class="card-top-inner">
+          <div class="uni-logo" data-id="${uni.id}" data-domain="${uni.domain}">
+            <img src="" alt="${uni.abbr}">
+            <span class="ini">${uni.abbr.slice(0,3)}</span>
+          </div>
+          <span class="prov-pill">${uni.province}</span>
+        </div>
+        <div class="type-ribbon ${tc.cls}" style="background:${tc.bg};">
+          <span style="width:6px;height:6px;border-radius:50%;background:${tc.color};display:inline-block;flex-shrink:0;"></span>
+          ${tc.label}
+        </div>
+      </div>
+
+      <div class="card-body">
+        <h5 class="uni-name">${uni.name}</h5>
+        <span class="uni-abbr">${uni.abbr}</span>
+        <p class="uni-tagline">${uni.tagline}</p>
+
+        <div class="aps-range-chip">
+          <i class="bi bi-star-fill" style="font-size:9px;"></i>
+          APS ${uni.minAps}–${uni.maxAps}+ typical range
+        </div>
+
+        <div class="meta-chips">
+          <span class="meta-chip">
+            <i class="bi bi-diagram-3-fill"></i>
+            ${facCount} Facult${facCount===1?'y':'ies'}
+          </span>
+          <span class="meta-chip">
+            <i class="bi bi-calendar3"></i>
+            Est. ${uni.founded}
+          </span>
+        </div>
+
+        <div class="fac-pills">${facPills}${morePill}</div>
+      </div>
+
+      <div class="card-foot">
+        <a href="${uni.id ? '/universities/' + uni.id + '/' : '#'}"
+           class="btn-primary">
+          <i class="bi bi-arrow-right-circle-fill"></i> View Courses
+        </a>
+        <a href="${uni.website}" target="_blank" rel="noopener" class="btn-outline">
+          <i class="bi bi-globe"></i> Official Website
+        </a>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── FILTER + SORT ───────────────────────────────────────── */
+function getFiltered(){
+  let list = [...UNIS];
+
+  if(activeSearch){
+    const q = activeSearch.toLowerCase();
+    list = list.filter(u=>
+      u.name.toLowerCase().includes(q) ||
+      u.abbr.toLowerCase().includes(q) ||
+      u.province.toLowerCase().includes(q)
+    );
+  }
+  if(activeProvince) list = list.filter(u=>u.provSlug===activeProvince);
+  if(activeType)     list = list.filter(u=>u.type===activeType);
+
+  // sort
+  if(activeSort==='name')     list.sort((a,b)=>a.name.localeCompare(b.name));
+  if(activeSort==='province') list.sort((a,b)=>PROVINCE_ORDER.indexOf(a.province)-PROVINCE_ORDER.indexOf(b.province)||a.name.localeCompare(b.name));
+  if(activeSort==='aps-low')  list.sort((a,b)=>a.minAps-b.minAps);
+  if(activeSort==='aps-high') list.sort((a,b)=>b.minAps-a.minAps);
+
+  return list;
+}
+
+/* ── RENDER ──────────────────────────────────────────────── */
+function render(){
+  const grid = document.getElementById('uniGrid');
+  const noRes = document.getElementById('noResults');
+  const countEl = document.getElementById('resultsCount');
+  const filtered = getFiltered();
+
+  // Group by province when sorting by province, else flat grid
+  if(activeSort==='province' && !activeProvince){
+    const byProv = {};
+    PROVINCE_ORDER.forEach(p=>byProv[p]=[]);
+    filtered.forEach(u=>{ if(byProv[u.province]) byProv[u.province].push(u); });
+
+    let html = '';
+    PROVINCE_ORDER.forEach(prov=>{
+      const unis = byProv[prov];
+      if(!unis.length) return;
+      const tc = unis[0];
+      html += `
+        <div class="province-group">
+          <div class="province-header">
+            <div class="prov-color-bar" style="background:${tc.provColor};"></div>
+            <h3 class="prov-name">${prov}</h3>
+            <span class="prov-count-badge">${unis.length} universit${unis.length===1?'y':'ies'}</span>
+          </div>
+          <div class="row g-3">
+            ${unis.map(u=>buildCard(u)).join('')}
+          </div>
+        </div>`;
+    });
+    grid.innerHTML = html;
+  } else {
+    grid.innerHTML = `<div class="row g-3">${filtered.map(u=>buildCard(u)).join('')}</div>`;
+  }
+
+  // Load logos for newly rendered cards
+  grid.querySelectorAll('.uni-logo[data-domain]').forEach(box=>{
+    loadLogo(box, box.getAttribute('data-domain'));
+  });
+
+  // No results
+  const hasResults = filtered.length > 0;
+  noRes.classList.toggle('show', !hasResults);
+  countEl.textContent = `${filtered.length} universit${filtered.length===1?'y':'ies'}`;
+
+  // Active filter tags
+  updateFilterTags();
+}
+
+/* ── FILTER TAGS ─────────────────────────────────────────── */
+function updateFilterTags(){
+  const container = document.getElementById('activeFilters');
+  const clearBtn  = document.getElementById('clearAll');
+  const tags = [];
+
+  if(activeSearch)   tags.push(`<span class="filter-tag"><i class="bi bi-search"></i> "${activeSearch}"</span>`);
+  if(activeProvince) tags.push(`<span class="filter-tag"><i class="bi bi-geo-alt-fill"></i> ${document.getElementById('provFilter').options[document.getElementById('provFilter').selectedIndex].text}</span>`);
+  if(activeType)     tags.push(`<span class="filter-tag">${TYPE_CONFIG[activeType]?.label||activeType}</span>`);
+
+  container.innerHTML = tags.join('');
+  clearBtn.style.display = tags.length ? 'inline-flex' : 'none';
+}
+
+/* ── CLEAR ALL ───────────────────────────────────────────── */
+function clearAllFilters(){
+  activeSearch=''; activeProvince=''; activeType='';
+  document.getElementById('uniSearch').value='';
+  document.getElementById('provFilter').value='';
+  document.querySelectorAll('.tf-pill').forEach(p=>{
+    p.classList.toggle('active', p.getAttribute('data-type')==='');
+  });
+  render();
+}
+
+/* ── EVENT LISTENERS ─────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', function(){
+
+  // Search
+  let searchTimer;
+  document.getElementById('uniSearch').addEventListener('input', function(){
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(()=>{ activeSearch=this.value.trim(); render(); }, 200);
+  });
+
+  // Province
+  document.getElementById('provFilter').addEventListener('change', function(){
+    activeProvince = this.value;
+    render();
+  });
+
+  // Type pills
+  document.querySelectorAll('.tf-pill').forEach(pill=>{
+    pill.addEventListener('click', function(){
+      activeType = this.getAttribute('data-type');
+      document.querySelectorAll('.tf-pill').forEach(p=>p.classList.remove('active'));
+      this.classList.add('active');
+      render();
+    });
+  });
+
+  // Sort
+  document.getElementById('sortSelect').addEventListener('change', function(){
+    activeSort = this.value;
+    render();
+  });
+
+  // Clear all
+  document.getElementById('clearAll').addEventListener('click', function(e){
+    e.preventDefault();
+    clearAllFilters();
+  });
+
+  // Initial render (province sort default for browsing)
+  activeSort = 'province';
+  document.getElementById('sortSelect').value = 'province';
+  render();
+});
+
+/* Django URL override — map uni IDs to Django detail URLs */
+{% for uni in universities %}
+(function(){
+  const link = document.querySelector('[data-id="{{ uni.id|default:uni.pk }}"] .btn-primary');
+  if(link) link.href = "{% url 'university_detail' uni.pk %}";
+})();
+{% endfor %}
+</script>
 
 {% endblock %}

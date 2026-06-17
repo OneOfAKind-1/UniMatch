@@ -1,296 +1,1086 @@
 {% extends 'admissions/base.html' %}
-
 {% block title %}APS Calculator{% endblock %}
-
 {% block content %}
 
-<!-- ═══════════════════════════════════════════
-     PAGE HEADER
-═══════════════════════════════════════════ -->
-<section class="page-header">
-    <div class="container">
-        <div class="row justify-content-center text-center">
-            <div class="col-lg-7">
-                <div class="page-header-icon">
-                    <i class="bi bi-calculator-fill"></i>
-                </div>
-                <h1 class="page-header-title">APS Calculator</h1>
-                <p class="page-header-subtitle">
-                    Enter your Grade 12 subject marks below. We'll calculate your APS score
-                    and show every university programme you qualify for.
-                </p>
-            </div>
-        </div>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --ink:       #06101F;
+  --navy:      #0B1628;
+  --navy-soft: #1E2D4A;
+  --gold:      #F5A623;
+  --gold-pale: #FEF3C7;
+  --parchment: #F5F2EB;
+  --mist:      #8EA0B8;
+  --fog:       #C8D6E8;
+  --white:     #FFFFFF;
+  --green:     #22C55E;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --ff-display: 'Playfair Display', Georgia, serif;
+  --ff-body:    'DM Sans', system-ui, sans-serif;
+  --ff-mono:    'DM Mono', 'Courier New', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { font-family: var(--ff-body); margin: 0; }
+
+/* ═══ HEADER ═════════════════════════════════════ */
+.calc-header {
+  background: var(--navy);
+  padding: 52px 0 48px;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+.calc-header::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(245,166,35,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,166,35,.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+}
+.calc-header-inner { position: relative; z-index: 2; }
+
+/* Step breadcrumb */
+.step-trail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 50px;
+  padding: 5px 6px;
+  margin-bottom: 24px;
+}
+.step-node {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 50px;
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--mist);
+  transition: background .2s, color .2s;
+}
+.step-node.active {
+  background: var(--gold);
+  color: var(--navy);
+}
+.step-node-num {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--ff-mono);
+  font-size: .6rem;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.step-node.active .step-node-num {
+  background: rgba(11,22,40,.2);
+  color: var(--navy);
+}
+.step-sep {
+  width: 20px; height: 1px;
+  background: rgba(255,255,255,.15);
+  margin: 0 2px;
+}
+
+.calc-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px; height: 60px;
+  border-radius: 16px;
+  background: rgba(245,166,35,.1);
+  border: 1px solid rgba(245,166,35,.25);
+  color: var(--gold);
+  font-size: 26px;
+  margin-bottom: 18px;
+}
+.calc-header-title {
+  font-family: var(--ff-display);
+  font-size: clamp(1.9rem, 4vw, 2.8rem);
+  font-weight: 900;
+  color: var(--white);
+  margin: 0 0 12px;
+  letter-spacing: -.025em;
+}
+.calc-header-sub {
+  font-size: .92rem;
+  color: var(--mist);
+  max-width: 440px;
+  margin: 0 auto;
+  line-height: 1.75;
+}
+
+/* ═══ BODY ═══════════════════════════════════════ */
+.calc-body {
+  background: var(--parchment);
+  padding: 44px 0 80px;
+}
+
+/* ═══ ADVISOR ════════════════════════════════════ */
+.advisor {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: var(--navy);
+  border-radius: var(--r-lg);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+}
+.advisor-avatar {
+  flex-shrink: 0;
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: rgba(245,166,35,.15);
+  border: 1px solid rgba(245,166,35,.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  font-size: 16px;
+}
+.advisor-body { flex: 1; }
+.advisor-label {
+  font-size: .65rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(245,166,35,.7);
+  margin-bottom: 3px;
+}
+.advisor-msg {
+  font-size: .84rem;
+  color: var(--fog);
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* ═══ FORM CARDS ═════════════════════════════════ */
+.form-card {
+  background: var(--white);
+  border: 1px solid rgba(11,22,40,.08);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 4px rgba(11,22,40,.04);
+}
+.form-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px;
+  background: var(--navy);
+  color: var(--white);
+  font-size: .82rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.form-card-header i { color: var(--gold); font-size: 16px; }
+.badge-count {
+  margin-left: auto;
+  background: rgba(245,166,35,.18);
+  color: var(--gold);
+  font-size: .66rem;
+  font-weight: 700;
+  font-family: var(--ff-mono);
+  padding: 3px 9px;
+  border-radius: 50px;
+  letter-spacing: .04em;
+}
+.form-card-body { padding: 24px; }
+
+/* ═══ INPUTS ═════════════════════════════════════ */
+.field-group { margin-bottom: 0; }
+.field-label {
+  font-size: .68rem;
+  font-weight: 600;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  margin-bottom: 6px;
+  display: block;
+}
+.field-label .req { color: #EF4444; }
+.field-label .opt { color: #94A3B8; font-weight: 400; text-transform: none; letter-spacing: 0; font-size: .72rem; }
+
+.form-control, .form-select {
+  border: 1.5px solid #E2E8F0;
+  border-radius: var(--r-md);
+  font-size: .88rem;
+  font-family: var(--ff-body);
+  color: var(--navy);
+  padding: 10px 13px;
+  background: #FAFBFC;
+  width: 100%;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+  outline: none;
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(245,166,35,.12);
+  background: var(--white);
+}
+.form-control::placeholder { color: #A8B5C8; font-family: var(--ff-body); }
+
+/* ═══ COMPLETION METER ═══════════════════════════ */
+.completion-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  background: #F8FAFC;
+  border: 1px solid #EEF0F3;
+  border-radius: var(--r-md);
+}
+.completion-label {
+  font-size: .68rem;
+  font-weight: 600;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+.completion-track {
+  flex: 1;
+  height: 4px;
+  background: #E2E8F0;
+  border-radius: 50px;
+  overflow: hidden;
+}
+.completion-fill {
+  height: 100%;
+  background: var(--gold);
+  border-radius: 50px;
+  width: 0%;
+  transition: width .35s ease, background .35s;
+}
+.completion-fill.done { background: var(--green); }
+.completion-count {
+  font-family: var(--ff-mono);
+  font-size: .7rem;
+  font-weight: 500;
+  color: #94A3B8;
+  white-space: nowrap;
+}
+
+/* ═══ COLUMN HEADERS ═════════════════════════════ */
+.col-headers {
+  display: grid;
+  grid-template-columns: 1fr 116px 84px;
+  gap: 10px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid #EEF0F3;
+  margin-bottom: 4px;
+}
+.col-header-label {
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #94A3B8;
+}
+
+/* ═══ SUBJECT ROWS ═══════════════════════════════ */
+.subject-row {
+  display: grid;
+  grid-template-columns: 1fr 116px 84px;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid #F3F4F6;
+  position: relative;
+  transition: background .15s;
+}
+.subject-row:last-child { border-bottom: none; }
+.subject-row::before {
+  content: '';
+  position: absolute;
+  left: -24px;
+  top: 0; bottom: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: transparent;
+  transition: background .2s;
+}
+.subject-row.row-filled::before { background: var(--gold); }
+.subject-row.row-great::before  { background: var(--green); }
+
+/* Row number label */
+.subject-row-inner { position: relative; }
+.row-num {
+  position: absolute;
+  left: -20px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--ff-mono);
+  font-size: .58rem;
+  font-weight: 500;
+  color: #CBD5E1;
+  line-height: 1;
+  display: none;
+}
+
+/* APS badge in row */
+.aps-badge-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.aps-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  padding: 4px 8px;
+  border-radius: 50px;
+  font-family: var(--ff-mono);
+  font-size: .72rem;
+  font-weight: 500;
+  background: #F1F5F9;
+  color: #94A3B8;
+  border: 1px solid #E2E8F0;
+  transition: all .2s;
+}
+.aps-pts-8 { background:#EEF2FF; color:#4338CA; border-color:#C7D2FE; }
+.aps-pts-7 { background:#E0F2FE; color:#0369A1; border-color:#BAE6FD; }
+.aps-pts-6 { background:#D1FAE5; color:#065F46; border-color:#A7F3D0; }
+.aps-pts-5 { background:#DCFCE7; color:#15803D; border-color:#BBF7D0; }
+.aps-pts-4 { background:#F0FDF4; color:#166534; border-color:#86EFAC; }
+.aps-pts-3 { background:#FEF9C3; color:#854D0E; border-color:#FDE68A; }
+.aps-pts-2 { background:#FEF3C7; color:#92400E; border-color:#FCD34D; }
+.aps-pts-1 { background:#FEE2E2; color:#991B1B; border-color:#FCA5A5; }
+
+/* Mark input glow */
+.mark-good { border-color: var(--green)   !important; }
+.mark-mid  { border-color: var(--gold)    !important; }
+.mark-low  { border-color: #F97316        !important; }
+
+/* ═══ LIVE APS TOTAL ═════════════════════════════ */
+.aps-live-total {
+  background: var(--navy);
+  border-radius: var(--r-lg);
+  padding: 22px 24px;
+  margin-top: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.aps-live-total::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(245,166,35,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,166,35,.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+}
+.total-inner { position: relative; z-index: 1; }
+
+.total-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.total-left {}
+.total-tag {
+  font-size: .6rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(142,160,184,.6);
+  margin-bottom: 4px;
+  display: block;
+}
+.total-score-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.total-score {
+  font-family: var(--ff-mono);
+  font-size: 3rem;
+  font-weight: 500;
+  color: var(--white);
+  line-height: 1;
+  letter-spacing: -.04em;
+  transition: color .3s;
+}
+.total-score.gold-score { color: var(--gold); }
+.total-outof {
+  font-family: var(--ff-mono);
+  font-size: .82rem;
+  color: rgba(142,160,184,.5);
+  font-weight: 400;
+}
+
+/* Circular arc */
+.total-arc {
+  flex-shrink: 0;
+}
+.arc-svg { display: block; }
+.arc-track { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 5; }
+.arc-fill {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset .5s cubic-bezier(.4,0,.2,1), stroke .4s;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+.arc-label {
+  font-family: var(--ff-mono);
+  font-size: 9px;
+  font-weight: 500;
+  fill: rgba(142,160,184,.7);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.total-hint {
+  font-size: .78rem;
+  color: var(--mist);
+  text-align: right;
+}
+
+.aps-track {
+  height: 6px;
+  background: rgba(255,255,255,.08);
+  border-radius: 50px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.aps-fill {
+  height: 100%;
+  border-radius: 50px;
+  width: 0%;
+  transition: width .4s ease, background .4s;
+}
+.f-low      { background: #EF4444; }
+.f-avg      { background: #F97316; }
+.f-good     { background: var(--green); }
+.f-great    { background: var(--gold); }
+
+.total-disc {
+  font-size: .68rem;
+  color: rgba(142,160,184,.45);
+  font-style: italic;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ═══ LAUNCH ZONE ════════════════════════════════ */
+.launch-zone {
+  background: var(--ink);
+  border-radius: var(--r-xl);
+  padding: 32px;
+  text-align: center;
+  margin-top: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.launch-zone::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(245,166,35,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,166,35,.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+.launch-zone-inner { position: relative; z-index: 1; }
+.launch-title {
+  font-family: var(--ff-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--white);
+  margin: 0 0 6px;
+  letter-spacing: -.01em;
+}
+.launch-sub {
+  font-size: .82rem;
+  color: var(--mist);
+  margin: 0 0 24px;
+}
+.btn-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--gold);
+  color: var(--navy);
+  font-family: var(--ff-body);
+  font-weight: 700;
+  font-size: .98rem;
+  padding: 15px 40px;
+  border-radius: 50px;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background .2s, transform .15s, box-shadow .2s;
+  box-shadow: 0 4px 24px rgba(245,166,35,.32);
+}
+.btn-submit:hover {
+  background: #FFBA45;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(245,166,35,.42);
+  color: var(--navy);
+}
+.btn-submit:active { transform: translateY(0); }
+.launch-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: .72rem;
+  color: rgba(142,160,184,.55);
+  margin-top: 16px;
+}
+.launch-trust i { color: var(--green); }
+
+/* ═══ SIDEBAR ════════════════════════════════════ */
+.sidebar {
+  background: var(--white);
+  border: 1px solid rgba(11,22,40,.08);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(11,22,40,.04);
+}
+.sidebar-hdr {
+  background: var(--navy);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.sidebar-body { padding: 18px 20px; }
+
+.tips-list {
+  list-style: none;
+  padding: 0; margin: 0;
+}
+.tips-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: .8rem;
+  color: #4B5563;
+  line-height: 1.55;
+  padding: 8px 0;
+  border-bottom: 1px solid #F3F4F6;
+}
+.tips-list li:last-child { border-bottom: none; }
+.tip-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+/* APS mini-bar reference */
+.ref-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #EEF0F3;
+}
+.ref-title {
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #94A3B8;
+  margin-bottom: 12px;
+}
+.ref-row {
+  display: grid;
+  grid-template-columns: 60px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.ref-pct {
+  font-size: .72rem;
+  color: #64748B;
+  font-family: var(--ff-mono);
+}
+.ref-mini-track {
+  height: 4px;
+  background: #EEF0F3;
+  border-radius: 50px;
+  overflow: hidden;
+}
+.ref-mini-fill {
+  height: 100%;
+  border-radius: 50px;
+}
+.ref-pts {
+  font-family: var(--ff-mono);
+  font-size: .68rem;
+  font-weight: 500;
+  color: var(--navy);
+  text-align: right;
+}
+
+/* ═══ MOBILE ═════════════════════════════════════ */
+@media (max-width: 767px) {
+  .col-headers { display: none !important; }
+  .subject-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    background: #FAFBFF;
+    border-radius: var(--r-md);
+    padding: 14px;
+    border: 1px solid #EEF0F3;
+    margin-bottom: 10px;
+  }
+  .form-card-body { padding: 16px; }
+  .aps-badge-cell { justify-content: flex-start; }
+  .launch-zone { padding: 24px 20px; }
+  .total-arc { display: none; }
+}
+</style>
+
+<!-- ═══ HEADER ════════════════════════════════════════ -->
+<section class="calc-header">
+  <div class="container calc-header-inner">
+
+    <!-- Step trail -->
+    <div class="step-trail">
+      <div class="step-node active">
+        <span class="step-node-num">1</span>
+        Enter Marks
+      </div>
+      <div class="step-sep"></div>
+      <div class="step-node">
+        <span class="step-node-num">2</span>
+        See Results
+      </div>
     </div>
+
+    <div class="calc-icon-wrap">
+      <i class="bi bi-calculator-fill"></i>
+    </div>
+    <h1 class="calc-header-title">APS Calculator</h1>
+    <p class="calc-header-sub">
+      Enter your Grade 12 marks below. We'll calculate your APS score and show
+      every programme you qualify for across South Africa.
+    </p>
+  </div>
 </section>
 
-<!-- ═══════════════════════════════════════════
-     CALCULATOR FORM
-═══════════════════════════════════════════ -->
-<section class="section-light py-5">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
 
-                <!-- Advisor Message -->
-                <div class="advisor-callout mb-4">
-                    <div class="advisor-avatar">
-                        <i class="bi bi-person-badge-fill"></i>
-                    </div>
-                    <div class="advisor-message">
-                        <strong>Your Admission Advisor says:</strong><br>
-                        Enter at least 6 subjects for the most accurate APS calculation.
-                        Life Orientation is usually excluded from university APS totals.
-                    </div>
-                </div>
+<!-- ═══ BODY ══════════════════════════════════════════ -->
+<section class="calc-body">
+  <div class="container">
+    <div class="row justify-content-center">
 
-                <form method="POST" action="{% url 'calculator' %}" id="apsForm" novalidate>
-                    {% csrf_token %}
+      <!-- Main column -->
+      <div class="col-lg-8">
 
-                    <!-- ── Personal Information ──────────────────── -->
-                    <div class="form-card mb-4">
-                        <div class="form-card-header">
-                            <i class="bi bi-person-fill me-2"></i>
-                            Your Information
-                        </div>
-                        <div class="form-card-body">
-                            <div class="row g-3">
-                                <div class="col-sm-6">
-                                    <label for="{{ form.full_name.id_for_label }}" class="form-label fw-semibold">
-                                        {{ form.full_name.label }} <span class="text-danger">*</span>
-                                    </label>
-                                    {{ form.full_name }}
-                                    {% if form.full_name.errors %}
-                                        <div class="invalid-feedback d-block">
-                                            {{ form.full_name.errors.0 }}
-                                        </div>
-                                    {% endif %}
-                                </div>
-                                <div class="col-sm-6">
-                                    <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold">
-                                        {{ form.email.label }}
-                                    </label>
-                                    {{ form.email }}
-                                    {% if form.email.errors %}
-                                        <div class="invalid-feedback d-block">
-                                            {{ form.email.errors.0 }}
-                                        </div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ── Subject Marks ─────────────────────────── -->
-                    <div class="form-card mb-4">
-                        <div class="form-card-header">
-                            <i class="bi bi-journal-text me-2"></i>
-                            Grade 12 Subject Marks
-                            <span class="badge bg-accent ms-2">7 Subjects</span>
-                        </div>
-                        <div class="form-card-body">
-
-                            <!-- Column Headers (desktop) -->
-                            <div class="row d-none d-md-flex mb-2">
-                                <div class="col-md-7">
-                                    <small class="text-muted fw-semibold text-uppercase tracking-wide">Subject</small>
-                                </div>
-                                <div class="col-md-3">
-                                    <small class="text-muted fw-semibold text-uppercase tracking-wide">Mark %</small>
-                                </div>
-                                <div class="col-md-2">
-                                    <small class="text-muted fw-semibold text-uppercase tracking-wide">APS Pts</small>
-                                </div>
-                            </div>
-                            <hr class="d-none d-md-block mt-0 mb-3">
-
-                            {% for i in "1234567" %}
-                            {% with idx=forloop.counter %}
-                            <div class="subject-row mb-3" id="subjectRow{{ idx }}">
-                                <div class="row g-2 align-items-center">
-                                    <div class="col-12 col-md-7">
-                                        <label class="form-label form-label-sm d-md-none fw-semibold">
-                                            Subject {{ idx }}{% if idx == 7 %} <span class="text-muted">(optional)</span>{% endif %}
-                                        </label>
-                                        <!-- Django form field -->
-                                        {% if idx == 1 %}{{ form.subject_1 }}{% endif %}
-                                        {% if idx == 2 %}{{ form.subject_2 }}{% endif %}
-                                        {% if idx == 3 %}{{ form.subject_3 }}{% endif %}
-                                        {% if idx == 4 %}{{ form.subject_4 }}{% endif %}
-                                        {% if idx == 5 %}{{ form.subject_5 }}{% endif %}
-                                        {% if idx == 6 %}{{ form.subject_6 }}{% endif %}
-                                        {% if idx == 7 %}{{ form.subject_7 }}{% endif %}
-                                    </div>
-                                    <div class="col-8 col-md-3">
-                                        <label class="form-label form-label-sm d-md-none text-muted">Mark (%)</label>
-                                        {% if idx == 1 %}{{ form.mark_1 }}{% endif %}
-                                        {% if idx == 2 %}{{ form.mark_2 }}{% endif %}
-                                        {% if idx == 3 %}{{ form.mark_3 }}{% endif %}
-                                        {% if idx == 4 %}{{ form.mark_4 }}{% endif %}
-                                        {% if idx == 5 %}{{ form.mark_5 }}{% endif %}
-                                        {% if idx == 6 %}{{ form.mark_6 }}{% endif %}
-                                        {% if idx == 7 %}{{ form.mark_7 }}{% endif %}
-                                    </div>
-                                    <div class="col-4 col-md-2">
-                                        <label class="form-label form-label-sm d-md-none text-muted">APS Pts</label>
-                                        <div class="aps-preview-badge" id="apsBadge{{ idx }}">—</div>
-                                    </div>
-                                </div>
-                                <!-- Errors -->
-                                {% if idx == 1 %}
-                                    {% if form.subject_1.errors or form.mark_1.errors %}
-                                    <div class="text-danger small mt-1">
-                                        {{ form.subject_1.errors.0 }} {{ form.mark_1.errors.0 }}
-                                    </div>
-                                    {% endif %}
-                                {% endif %}
-                            </div>
-                            {% endwith %}
-                            {% endfor %}
-
-                            <!-- Live APS Total -->
-                            <div class="aps-live-total mt-4">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="fw-bold">Estimated APS Total</span>
-                                    <div class="aps-total-badge" id="apsTotalBadge">0</div>
-                                </div>
-                                <div class="aps-total-bar mt-2">
-                                    <div class="aps-total-fill" id="apsTotalFill" style="width:0%"></div>
-                                </div>
-                                <small class="text-muted">
-                                    <em>* Life Orientation excluded from total. Final score calculated on submission.</em>
-                                </small>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ── Submit Button ──────────────────────────── -->
-                    <div class="text-center">
-                        <button type="submit" class="btn btn-cta btn-xl px-6" id="submitBtn">
-                            <i class="bi bi-search me-2"></i>
-                            Find My University Matches
-                        </button>
-                        <p class="text-muted small mt-3">
-                            <i class="bi bi-shield-check me-1"></i>
-                            Your data is used only to show results and is not shared.
-                        </p>
-                    </div>
-                </form>
-            </div>
-
-            <!-- Sidebar Tips -->
-            <div class="col-lg-3 d-none d-lg-block">
-                <div class="tips-sidebar sticky-top" style="top: 80px;">
-                    <h6 class="tips-title">
-                        <i class="bi bi-lightbulb-fill text-warning me-2"></i>Tips
-                    </h6>
-                    <ul class="tips-list">
-                        <li>Enter your <strong>final exam marks</strong>, not trial marks.</li>
-                        <li>Include <strong>all 7 subjects</strong> for best results.</li>
-                        <li>Mathematics and English are required by most programmes.</li>
-                        <li>Life Orientation is usually <strong>not counted</strong> in APS totals.</li>
-                        <li>APS is calculated from your <strong>6 best subjects</strong>.</li>
-                    </ul>
-
-                    <div class="aps-quick-ref mt-4">
-                        <h6 class="tips-title">APS Quick Reference</h6>
-                        <table class="table table-sm table-borderless aps-ref-table">
-                            <tbody>
-                                <tr><td>90–100%</td><td class="text-end"><span class="badge-pts">8 pts</span></td></tr>
-                                <tr><td>80–89%</td><td class="text-end"><span class="badge-pts">7 pts</span></td></tr>
-                                <tr><td>70–79%</td><td class="text-end"><span class="badge-pts">6 pts</span></td></tr>
-                                <tr><td>60–69%</td><td class="text-end"><span class="badge-pts">5 pts</span></td></tr>
-                                <tr><td>50–59%</td><td class="text-end"><span class="badge-pts">4 pts</span></td></tr>
-                                <tr><td>40–49%</td><td class="text-end"><span class="badge-pts">3 pts</span></td></tr>
-                                <tr><td>30–39%</td><td class="text-end"><span class="badge-pts">2 pts</span></td></tr>
-                                <tr><td>0–29%</td><td class="text-end"><span class="badge-pts">1 pt</span></td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+        <!-- Advisor -->
+        <div class="advisor">
+          <div class="advisor-avatar">
+            <i class="bi bi-person-badge-fill"></i>
+          </div>
+          <div class="advisor-body">
+            <div class="advisor-label">Your Admission Advisor</div>
+            <p class="advisor-msg">
+              Enter at least 6 subjects for the most accurate APS calculation.
+              Life Orientation is automatically excluded from your total.
+            </p>
+          </div>
         </div>
+
+        <form method="POST" action="{% url 'calculator' %}" id="apsForm" novalidate>
+          {% csrf_token %}
+
+          <!-- Personal Info -->
+          <div class="form-card">
+            <div class="form-card-header">
+              <i class="bi bi-person-fill"></i>
+              Your Information
+            </div>
+            <div class="form-card-body">
+              <div class="row g-4">
+                <div class="col-sm-6">
+                  <label for="{{ form.full_name.id_for_label }}" class="field-label">
+                    {{ form.full_name.label }} <span class="req">*</span>
+                  </label>
+                  {{ form.full_name }}
+                  {% if form.full_name.errors %}
+                  <div style="color:#EF4444;font-size:.78rem;margin-top:5px;">{{ form.full_name.errors.0 }}</div>
+                  {% endif %}
+                </div>
+                <div class="col-sm-6">
+                  <label for="{{ form.email.id_for_label }}" class="field-label">
+                    {{ form.email.label }} <span class="opt">(optional)</span>
+                  </label>
+                  {{ form.email }}
+                  {% if form.email.errors %}
+                  <div style="color:#EF4444;font-size:.78rem;margin-top:5px;">{{ form.email.errors.0 }}</div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subject Marks -->
+          <div class="form-card">
+            <div class="form-card-header">
+              <i class="bi bi-journal-text"></i>
+              Grade 12 Subject Marks
+              <span class="badge-count">7 subjects</span>
+            </div>
+            <div class="form-card-body">
+
+              <!-- Completion meter -->
+              <div class="completion-bar-wrap">
+                <span class="completion-label">Progress</span>
+                <div class="completion-track">
+                  <div class="completion-fill" id="completionFill"></div>
+                </div>
+                <span class="completion-count" id="completionCount">0 / 6</span>
+              </div>
+
+              <!-- Desktop col headers -->
+              <div class="col-headers d-none d-md-grid">
+                <span class="col-header-label">Subject</span>
+                <span class="col-header-label">Mark %</span>
+                <span class="col-header-label" style="text-align:center;">APS pts</span>
+              </div>
+
+              {% for i in "1234567" %}{% with idx=forloop.counter %}
+              <div class="subject-row" id="subjectRow{{ idx }}">
+                <div>
+                  <label class="field-label d-md-none" style="margin-bottom:4px;">
+                    Subject {{ idx }}{% if idx == 7 %} <span class="opt">(opt.)</span>{% endif %}
+                  </label>
+                  {% if idx == 1 %}{{ form.subject_1 }}{% endif %}
+                  {% if idx == 2 %}{{ form.subject_2 }}{% endif %}
+                  {% if idx == 3 %}{{ form.subject_3 }}{% endif %}
+                  {% if idx == 4 %}{{ form.subject_4 }}{% endif %}
+                  {% if idx == 5 %}{{ form.subject_5 }}{% endif %}
+                  {% if idx == 6 %}{{ form.subject_6 }}{% endif %}
+                  {% if idx == 7 %}{{ form.subject_7 }}{% endif %}
+                </div>
+                <div>
+                  <label class="field-label d-md-none" style="margin-bottom:4px;">Mark (%)</label>
+                  {% if idx == 1 %}{{ form.mark_1 }}{% endif %}
+                  {% if idx == 2 %}{{ form.mark_2 }}{% endif %}
+                  {% if idx == 3 %}{{ form.mark_3 }}{% endif %}
+                  {% if idx == 4 %}{{ form.mark_4 }}{% endif %}
+                  {% if idx == 5 %}{{ form.mark_5 }}{% endif %}
+                  {% if idx == 6 %}{{ form.mark_6 }}{% endif %}
+                  {% if idx == 7 %}{{ form.mark_7 }}{% endif %}
+                </div>
+                <div class="aps-badge-cell">
+                  <div class="aps-preview-badge" id="apsBadge{{ idx }}">—</div>
+                </div>
+              </div>
+              {% endwith %}{% endfor %}
+
+              <!-- Live APS Total -->
+              <div class="aps-live-total">
+                <div class="total-inner">
+                  <div class="total-top">
+                    <div class="total-left">
+                      <span class="total-tag">Estimated APS Total</span>
+                      <div class="total-score-row">
+                        <span class="total-score" id="totalScore">0</span>
+                        <span class="total-outof">/ 48</span>
+                      </div>
+                    </div>
+
+                    <!-- Circular arc -->
+                    <div class="total-arc">
+                      <svg class="arc-svg" width="68" height="68" viewBox="0 0 68 68">
+                        <circle class="arc-track" cx="34" cy="34" r="28"/>
+                        <circle class="arc-fill" id="arcFill"
+                          cx="34" cy="34" r="28"
+                          stroke-dasharray="175.9"
+                          stroke-dashoffset="175.9"/>
+                        <text class="arc-label" x="34" y="34" id="arcLabel">0%</text>
+                      </svg>
+                    </div>
+
+                    <div class="total-hint" id="totalHint">Enter your marks above</div>
+                  </div>
+
+                  <div class="aps-track">
+                    <div class="aps-fill" id="apsBarFill"></div>
+                  </div>
+                  <p class="total-disc">
+                    <i class="bi bi-info-circle" style="font-size:.72rem;"></i>
+                    Life Orientation excluded. Final score confirmed on submission.
+                  </p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Launch Zone -->
+          <div class="launch-zone">
+            <div class="launch-zone-inner">
+              <h3 class="launch-title">Ready to see your matches?</h3>
+              <p class="launch-sub">We'll show you every programme you qualify for across all 26 universities.</p>
+              <button type="submit" class="btn-submit" id="submitBtn">
+                <i class="bi bi-search"></i>
+                Find My University Matches
+              </button>
+              <div class="launch-trust">
+                <i class="bi bi-shield-check-fill"></i>
+                Your information is only used to show results and is never shared.
+              </div>
+            </div>
+          </div>
+
+        </form>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="col-lg-3 d-none d-lg-block">
+        <div class="sidebar sticky-top" style="top:88px;">
+          <div class="sidebar-hdr">
+            <i class="bi bi-lightbulb-fill"></i>
+            Tips
+          </div>
+          <div class="sidebar-body">
+            <ul class="tips-list">
+              <li><span class="tip-dot"></span>Use your final exam marks, not trial results.</li>
+              <li><span class="tip-dot"></span>Include all 7 subjects for the best matches.</li>
+              <li><span class="tip-dot"></span>Maths and English are required by most programmes.</li>
+              <li><span class="tip-dot"></span>Life Orientation is not counted in your APS.</li>
+              <li><span class="tip-dot"></span>APS is calculated from your 6 best subjects only.</li>
+            </ul>
+
+            <div class="ref-section">
+              <div class="ref-title">APS Quick Reference</div>
+              <div class="ref-row">
+                <span class="ref-pct">90–100%</span>
+                <div class="ref-mini-track"><div class="ref-mini-fill" style="background:#6366F1;width:100%;"></div></div>
+                <span class="ref-pts">8 pts</span>
+              </div>
+              <div class="ref-row">
+                <span class="ref-pct">80–89%</span>
+                <div class="ref-mini-track"><div class="ref-mini-fill" style="background:#0EA5E9;width:87%;"></div></div>
+                <span class="ref-pts">7 pts</span>
+              </div>
+              <div class="ref-row">
+                <span class="ref-pct">70–79%</span>
+                <div class="ref-mini-track"><div class="ref-mini-fill" style="background:#10B981;width:75%;"></div></div>
+                <span class="ref-pts">6 pts</span>
+              </div>
+              <div class="ref-row">
+                <span class="ref-pct">60–69%</span>
+                <div class="ref-mini-track"><div class="ref-mini-fill" style="background:#22C55E;width:62%;"></div></div>
+                <span class="ref-pts">5 pts</span>
+              </div>
+              <div class="ref-row">
+                <span class="ref-pct">50–59%</span>
+                <div class="ref-mini-track"><div class="ref-mini-fill" style="background:#84CC16;width:50%;"></div></div>
+                <span class="ref-pts">4 pts</span>
+              </div>
+              <div class="ref-row">
+                <span class="ref-pct">40–49%</span>
+                <div class="ref-mini-track"><div class="ref-mini-fill" style="background:#EAB308;width:37%;"></div></div>
+                <span class="ref-pts">3 pts</span>
+              </div>
+              <div class="ref-row">
+                <span class="ref-pct">30–39%</span>
+                <div class="ref-mini-track"><div class="ref-mini-fill" style="background:#F97316;width:25%;"></div></div>
+                <span class="ref-pts">2 pts</span>
+              </div>
+              <div class="ref-row">
+                <span class="ref-pct">0–29%</span>
+                <div class="ref-mini-track"><div class="ref-mini-fill" style="background:#EF4444;width:12%;"></div></div>
+                <span class="ref-pts">1 pt</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
+  </div>
 </section>
 
 {% endblock %}
 
 {% block extra_js %}
 <script>
-/**
- * Live APS Calculator — JavaScript
- * Updates APS point badges and total as the user types.
- */
-
-// APS conversion table mirroring Python utils.py
+/* ── APS logic ──────────────────────────────────── */
 function markToAps(mark) {
-    mark = parseInt(mark);
-    if (isNaN(mark)) return null;
-    mark = Math.max(0, Math.min(100, mark));
-    if (mark >= 90) return 8;
-    if (mark >= 80) return 7;
-    if (mark >= 70) return 6;
-    if (mark >= 60) return 5;
-    if (mark >= 50) return 4;
-    if (mark >= 40) return 3;
-    if (mark >= 30) return 2;
-    return 1;
+  mark = parseInt(mark);
+  if (isNaN(mark)) return null;
+  mark = Math.max(0, Math.min(100, mark));
+  if (mark >= 90) return 8;
+  if (mark >= 80) return 7;
+  if (mark >= 70) return 6;
+  if (mark >= 60) return 5;
+  if (mark >= 50) return 4;
+  if (mark >= 40) return 3;
+  if (mark >= 30) return 2;
+  return 1;
 }
 
+function getHint(total) {
+  if (total === 0)  return 'Enter your marks above';
+  if (total >= 44)  return 'Excellent — top programmes open';
+  if (total >= 36)  return 'Strong — many programmes available';
+  if (total >= 26)  return 'Good — improving marks helps';
+  return 'Keep working — upgrade options exist';
+}
+
+/* Animated counter for the score */
+let currentDisplayed = 0;
+let animFrame = null;
+function animateTo(target) {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  const start = currentDisplayed;
+  const diff  = target - start;
+  if (diff === 0) return;
+  const duration = Math.min(Math.abs(diff) * 25, 300);
+  const startTime = performance.now();
+  function step(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+    const val = Math.round(start + diff * ease);
+    document.getElementById('totalScore').textContent = val;
+    if (progress < 1) {
+      animFrame = requestAnimationFrame(step);
+    } else {
+      currentDisplayed = target;
+    }
+  }
+  animFrame = requestAnimationFrame(step);
+}
+
+/* Circular arc (circumference = 2π×28 ≈ 175.9) */
+const CIRC = 2 * Math.PI * 28;
+function updateArc(pct) {
+  const arcFill  = document.getElementById('arcFill');
+  const arcLabel = document.getElementById('arcLabel');
+  if (!arcFill) return;
+  const offset = CIRC * (1 - Math.min(pct, 1));
+  arcFill.style.strokeDashoffset = offset;
+  arcFill.style.stroke = pct >= .75 ? '#F5A623' : pct >= .54 ? '#22C55E' : pct >= .33 ? '#F97316' : '#EF4444';
+  if (arcLabel) arcLabel.textContent = Math.round(pct * 100) + '%';
+}
+
+/* Main update */
 function updateApsDisplay() {
-    let total = 0;
-    const MAX_APS = 56; // 7 subjects × 8 points
+  let total = 0;
+  let filledCount = 0;
 
-    for (let i = 1; i <= 7; i++) {
-        const markInput = document.querySelector(`#id_mark_${i}`);
-        const subjectSelect = document.querySelector(`#id_subject_${i}`);
-        const badge = document.getElementById(`apsBadge${i}`);
+  for (let i = 1; i <= 7; i++) {
+    const markEl    = document.querySelector('#id_mark_' + i);
+    const subjectEl = document.querySelector('#id_subject_' + i);
+    const badge     = document.getElementById('apsBadge' + i);
+    const row       = document.getElementById('subjectRow' + i);
+    if (!markEl || !badge) continue;
 
-        if (!markInput || !badge) continue;
+    const mark    = markEl.value;
+    const subject = subjectEl ? subjectEl.value.toLowerCase() : '';
+    const pts     = markToAps(mark);
 
-        const mark = markInput.value;
-        const subject = subjectSelect ? subjectSelect.value : '';
-        const pts = markToAps(mark);
+    if (pts !== null && mark !== '') {
+      filledCount++;
+      badge.textContent = pts + ' pts';
+      badge.className   = 'aps-preview-badge aps-pts-' + pts;
 
-        if (pts !== null && mark !== '') {
-            badge.textContent = pts + ' pts';
-            badge.className = 'aps-preview-badge aps-pts-' + pts;
-            // Exclude Life Orientation from total
-            if (!subject.toLowerCase().includes('life orientation')) {
-                total += pts;
-            }
-        } else {
-            badge.textContent = '—';
-            badge.className = 'aps-preview-badge';
-        }
+      /* Input border glow */
+      markEl.classList.remove('mark-good', 'mark-mid', 'mark-low');
+      if (pts >= 6)      markEl.classList.add('mark-good');
+      else if (pts >= 4) markEl.classList.add('mark-mid');
+      else               markEl.classList.add('mark-low');
+
+      /* Row accent */
+      if (row) {
+        row.classList.remove('row-filled', 'row-great');
+        row.classList.add(pts >= 6 ? 'row-great' : 'row-filled');
+      }
+
+      if (!subject.includes('life orientation')) total += pts;
+
+    } else {
+      badge.textContent = '—';
+      badge.className   = 'aps-preview-badge';
+      markEl.classList.remove('mark-good', 'mark-mid', 'mark-low');
+      if (row) row.classList.remove('row-filled', 'row-great');
     }
+  }
 
-    // Update total display
-    const totalBadge = document.getElementById('apsTotalBadge');
-    const totalFill = document.getElementById('apsTotalFill');
+  /* Completion meter */
+  const compFill  = document.getElementById('completionFill');
+  const compCount = document.getElementById('completionCount');
+  const minTarget = 6;
+  if (compFill) {
+    const pct = Math.min(filledCount / minTarget, 1) * 100;
+    compFill.style.width = pct + '%';
+    if (pct >= 100) compFill.classList.add('done');
+    else            compFill.classList.remove('done');
+  }
+  if (compCount) compCount.textContent = filledCount + ' / ' + minTarget;
 
-    if (totalBadge) totalBadge.textContent = total;
-    if (totalFill) {
-        const percent = Math.min(100, (total / 48) * 100);
-        totalFill.style.width = percent + '%';
+  /* Score display */
+  animateTo(total);
 
-        // Color the bar based on score level
-        if (total >= 40) totalFill.className = 'aps-total-fill fill-excellent';
-        else if (total >= 30) totalFill.className = 'aps-total-fill fill-good';
-        else if (total >= 20) totalFill.className = 'aps-total-fill fill-average';
-        else totalFill.className = 'aps-total-fill fill-low';
-    }
+  const scoreEl = document.getElementById('totalScore');
+  if (scoreEl) {
+    if (total >= 36) scoreEl.classList.add('gold-score');
+    else             scoreEl.classList.remove('gold-score');
+  }
+
+  /* Hint */
+  const hintEl = document.getElementById('totalHint');
+  if (hintEl) hintEl.textContent = getHint(total);
+
+  /* Progress bar */
+  const barFill = document.getElementById('apsBarFill');
+  if (barFill) {
+    const pct = Math.min(100, Math.round((total / 48) * 100));
+    barFill.style.width = pct + '%';
+    barFill.className   = 'aps-fill';
+    if (total >= 36)      barFill.classList.add('f-great');
+    else if (total >= 26) barFill.classList.add('f-good');
+    else if (total >= 16) barFill.classList.add('f-avg');
+    else                  barFill.classList.add('f-low');
+  }
+
+  /* Arc */
+  updateArc(total / 48);
 }
 
-// Attach listeners to all mark inputs and subject selects
 document.addEventListener('DOMContentLoaded', function() {
-    for (let i = 1; i <= 7; i++) {
-        const markInput = document.querySelector(`#id_mark_${i}`);
-        const subjectSelect = document.querySelector(`#id_subject_${i}`);
-        if (markInput) markInput.addEventListener('input', updateApsDisplay);
-        if (subjectSelect) subjectSelect.addEventListener('change', updateApsDisplay);
-    }
-    updateApsDisplay();
+  for (let i = 1; i <= 7; i++) {
+    const m = document.querySelector('#id_mark_' + i);
+    const s = document.querySelector('#id_subject_' + i);
+    if (m) m.addEventListener('input',  updateApsDisplay);
+    if (s) s.addEventListener('change', updateApsDisplay);
+  }
+  updateApsDisplay();
 });
 </script>
 {% endblock %}
